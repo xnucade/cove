@@ -1,0 +1,3 @@
+# Meta+Space opens KRunner (Spotlight), alongside the stock bindings.
+[services][org.kde.krunner.desktop]
+_launch=Meta+Space	Alt+Space	Alt+F2	Search

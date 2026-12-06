@@ -1,0 +1,16 @@
+# Window buttons on the left in close / minimise / maximise order.
+[org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+ButtonsOnLeft=XIA
+ButtonsOnRight=
+
+[org.kde.kdecoration3]
+library=org.kde.breeze
+theme=Breeze
+ButtonsOnLeft=XIA
+ButtonsOnRight=
+
+[Plugins]
+magiclampEnabled=true
+squashEnabled=false
