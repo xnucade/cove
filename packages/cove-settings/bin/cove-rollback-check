@@ -1,0 +1,31 @@
+#!/bin/bash
+# Autostart. When Cove was started from a snapshot (GRUB → "Cove snapshots"), explain what
+# that means and offer to make the snapshot the system again. Does nothing on a normal boot.
+set -u
+cmdline=$(</proc/cmdline)
+[[ $cmdline =~ subvol=/?@snapshots/([0-9]+)/snapshot ]] || exit 0
+n=${BASH_REMATCH[1]}
+
+info="/.snapshots/$n/info.xml"
+stamp=$(sed -n 's:.*<date>\(.*\)</date>.*:\1:p' "$info" 2>/dev/null)
+desc=$(sed -n 's:.*<description>\(.*\)</description>.*:\1:p' "$info" 2>/dev/null)
+when=$(date -d "$stamp UTC" '+%A %-d %B at %H:%M' 2>/dev/null || echo "$stamp")
+what=${desc:+ (“$desc”)}
+
+kdialog --title "Started from a Snapshot" --icon cove-logo \
+    --yes-label "Restore This Snapshot" --no-label "Not Now" --yesno \
+"Cove started from the snapshot taken on $when$what.
+
+Everything works as usual, but system changes made now are temporary.
+Restore this snapshot to make it your system from now on?
+
+Your Home folder is not affected. The current system is set aside, not deleted." || exit 0
+
+if pkexec /usr/lib/cove/cove-rollback-apply "$n"; then
+    kdialog --title "Snapshot Restored" --icon cove-logo --yes-label "Restart Now" --no-label "Later" \
+        --yesno "The snapshot is now your system. Restart to finish." &&
+        dbus-send --session --type=method_call --dest=org.kde.Shutdown /Shutdown org.kde.Shutdown.logoutAndReboot
+else
+    kdialog --title "Snapshot Not Restored" --icon cove-logo --error \
+        "The snapshot could not be restored. Nothing was changed."
+fi

@@ -1,0 +1,11 @@
+# Boot splash: switch to Cove's theme unless someone already picked another one.
+_set_plymouth() {
+    local current
+    current=$(plymouth-set-default-theme 2>/dev/null)
+    case "${current}" in
+        ''|bgrt|spinner|text|details|tribar) plymouth-set-default-theme cove ;;
+    esac
+}
+
+post_install() { _set_plymouth; }
+post_upgrade() { _set_plymouth; }

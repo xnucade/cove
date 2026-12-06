@@ -1,0 +1,6 @@
+#!/bin/bash
+# Live session only: show "Try Cove / Install Cove", then start the installer if asked.
+[[ -d /run/archiso ]] || exit 0
+/usr/lib/qt6/bin/qml /usr/share/cove/welcome/Welcome.qml
+[[ $? -eq 10 ]] && exec /usr/bin/cove-installer
+exit 0

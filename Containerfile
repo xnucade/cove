@@ -5,9 +5,10 @@ FROM docker.io/library/archlinux:latest
 ARG ARCH_SNAPSHOT
 RUN test -n "$ARCH_SNAPSHOT" \
  && echo "Server = https://archive.archlinux.org/repos/${ARCH_SNAPSHOT}/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist \
- && pacman -Syyuu --noconfirm --needed archiso grub base-devel \
+ && pacman -Syyuu --noconfirm --needed archiso grub base-devel python python-pillow \
  && pacman -Scc --noconfirm \
- && useradd -m builder
+ && useradd -m builder \
+ && echo 'builder ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 
 WORKDIR /cove
 ENTRYPOINT ["/cove/scripts/build.sh"]

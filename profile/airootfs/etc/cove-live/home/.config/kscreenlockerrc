@@ -1,0 +1,4 @@
+# Live session only: the live user has no password, so a lock screen would trap people.
+[Daemon]
+Autolock=false
+LockOnResume=false

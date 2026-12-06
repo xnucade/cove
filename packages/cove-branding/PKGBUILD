@@ -1,5 +1,6 @@
 # Maintainer: Cove <https://github.com/xnucade/cove>
-# Cove identity: os-release, lsb-release, logo. Version comes from cove.conf.
+# Cove identity: os-release, lsb-release, logo. Version comes from cove.conf; the logo and
+# the os-release colour come from design/tokens.json via design/generate.py (COVE_GENERATED).
 source "${COVE_CONF:-${startdir}/../../cove.conf}"
 
 pkgname=cove-branding
@@ -10,10 +11,14 @@ arch=('any')
 url="${COVE_HOME_URL}"
 license=('MIT')
 depends=('filesystem' 'lsb-release')
-source=('cove-logo.svg' 'cove-apply-branding' 'cove-branding.hook')
-sha256sums=('SKIP' 'SKIP' 'SKIP')
+source=('cove-apply-branding' 'cove-branding.hook')
+sha256sums=('SKIP' 'SKIP')
 
 package() {
+    : "${COVE_GENERATED:?set by scripts/build.sh}"
+    local gen="${COVE_GENERATED}"
+    # shellcheck source=/dev/null
+    source "${gen}/tokens.env"
     local codename_lc="${COVE_CODENAME,,}"
     local major_minor="${COVE_VERSION%.*}"
 
@@ -27,7 +32,7 @@ BUILD_ID=rolling
 VERSION="${COVE_VERSION} (${COVE_CODENAME})"
 VERSION_ID=${COVE_VERSION}
 VERSION_CODENAME=${codename_lc}
-ANSI_COLOR="38;2;52;120;246"
+ANSI_COLOR="${COVE_ANSI_ACCENT}"
 HOME_URL="${COVE_HOME_URL}"
 DOCUMENTATION_URL="${COVE_HOME_URL}#readme"
 SUPPORT_URL="${COVE_BUG_URL}"
@@ -43,6 +48,12 @@ LSB
 
     install -Dm755 cove-apply-branding "${pkgdir}/usr/share/cove/cove-apply-branding"
     install -Dm644 cove-branding.hook "${pkgdir}/usr/share/libalpm/hooks/90-cove-branding.hook"
-    install -Dm644 cove-logo.svg "${pkgdir}/usr/share/pixmaps/cove-logo.svg"
-    install -Dm644 cove-logo.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/cove-logo.svg"
+    local icons="${pkgdir}/usr/share/icons/hicolor" size
+    install -Dm644 "${gen}/branding/cove-logo.svg" "${pkgdir}/usr/share/pixmaps/cove-logo.svg"
+    install -Dm644 "${gen}/branding/cove-logo.svg" "${icons}/scalable/apps/cove-logo.svg"
+    install -Dm644 "${gen}/branding/cove-logo-symbolic.svg" "${icons}/symbolic/apps/cove-logo-symbolic.svg"
+    install -Dm644 "${gen}/branding/cove-logo-symbolic.svg" "${icons}/scalable/apps/cove-logo-symbolic.svg"
+    for size in 64 128 256 512; do
+        install -Dm644 "${gen}/branding/cove-logo-${size}.png" "${icons}/${size}x${size}/apps/cove-logo.png"
+    done
 }

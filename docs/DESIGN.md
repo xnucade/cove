@@ -1,0 +1,70 @@
+# Cove design
+
+Cove should feel calm, quiet and obvious: light surfaces, one blue accent, soft depth, few
+borders, nothing that asks for attention it hasn't earned.
+
+## One source of truth
+
+Every colour, font, radius, spacing value, shadow, timing, wallpaper palette and sound lives in
+[`design/tokens.json`](../design/tokens.json). [`design/generate.py`](../design/generate.py)
+turns it into everything Cove ships:
+
+| Output | Used by |
+|---|---|
+| `plasma/color-schemes/CoveLight.colors`, `CoveDark.colors` | Plasma + all Qt/KDE apps |
+| `plasma/kdeglobals` | `/etc/xdg/kdeglobals`: fonts, light scheme, auto light/dark |
+| `aurorae/CoveLight`, `CoveDark` | window title bars and buttons |
+| `lookandfeel/org.cove.desktop[.dark]` | Global Themes: desktop layout, splash, defaults |
+| `sddm/cove` | login screen |
+| `plymouth/cove` | boot splash |
+| `grub/cove` | boot menu (shown when Shift/Esc is held) |
+| `konsole/` | terminal colours + Cove profile |
+| `qml/CoveTokens.js` | every QML surface Cove writes (installer, welcome, About) |
+| `calamares/stylesheet.qss` | installer widgets |
+| `wallpapers/<Id>` | five procedural wallpapers with dark variants |
+| `sounds/cove` | quiet procedural sound theme |
+| `branding/` | logo (SVG, PNG sizes, symbolic) |
+
+Templates that need tokens (`design/templates/`) use `@dotted.token.path@` placeholders; an
+unknown token fails the build. **No other file may hardcode a colour.**
+
+Run `python3 design/generate.py --out build/generated` (≈5 s) to see everything locally.
+
+## Accessibility
+
+- The generator checks 19 foreground/background pairs in both modes against WCAG AA
+  (4.5:1 for text, 3:1 for large text and UI parts) and fails the build if one misses.
+- Every Cove-written control has a visible keyboard focus ring and an accessible name.
+- Animations use the `motion` tokens and follow Plasma's animation speed (0 = reduced motion).
+
+## Light, dark and auto
+
+`kdeglobals` sets `AutomaticLookAndFeel=true` with `org.cove.desktop` (light) and
+`org.cove.desktop.dark` (dark), so Plasma follows the time of day. Users pick Light, Dark or
+Auto in System Settings → Colors & Themes → Global Theme. Wallpapers switch to their dark
+image on their own.
+
+## Desktop
+
+- **Top bar** (`space.topBarHeight`): Cove menu (logo) · app menu · … · status icons · clock.
+- **Dock** (`space.dockHeight`): floating, centred, only as wide as its icons, dodges windows,
+  trash at the end. Live session adds "Install Cove" first.
+- **Windows**: close / minimise / maximise on the **left**, as rounded-square "pebble" buttons
+  with their symbols always visible (not colour-only). Close turns coral on hover, the others
+  take the accent. Title bar `space.titlebarHeight`, top corners `radius.window`, a soft
+  shadow that is lighter on inactive windows, and a hairline outline.
+- **Search**: Meta+Space opens KRunner as a floating box in the centre (Alt+Space still works).
+- **Touchpads**: tap to click and natural scrolling by default.
+- **Fonts**: Inter for the UI, JetBrains Mono for code.
+
+## Boot and login
+
+GRUB menu hidden (1 s, Shift/Esc shows the themed menu with the snapshot list) → Plymouth
+(logo, thin progress line, themed password field for encrypted disks) → SDDM (clock, avatar,
+password pill on a blurred wallpaper) → Plasma splash (logo + progress) → desktop.
+
+## Installer
+
+Six screens: Welcome · Location · Keyboard · Disk · Account · Review, then Installing (slides)
+and Done. Sidebar of step pills, Back/Continue bottom right, Cancel bottom left. In the live
+session a separate welcome window offers **Try Cove** or **Install Cove** first.

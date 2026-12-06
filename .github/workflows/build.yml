@@ -54,6 +54,7 @@ jobs:
           name: smoke-test
           path: |
             build/smoke/serial.log
+            build/smoke/report.log
             build/smoke/screen.ppm
           if-no-files-found: ignore
 

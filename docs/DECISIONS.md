@@ -1,0 +1,54 @@
+# Decisions
+
+Short records of choices that aren't obvious from the code. Newest first.
+
+## Rollback: snapshot boot + "Restore This Snapshot" prompt (M2)
+Btrfs layout `@`, `@home`, `@cache`, `@log`, `@snapshots`. snapper (number cleanup, 12 + 6
+important) with snap-pac pre/post snapshots around every pacman transaction; grub-btrfs adds
+the snapshots to the boot menu, booted read-only through an overlay (`grub-btrfs-overlayfs`).
+After booting a snapshot, `cove-rollback-check` explains what happened and offers to make it
+permanent; `cove-rollback-apply` (pkexec, `org.cove.rollback`) moves `@` aside to
+`@.old-<timestamp>` and snapshots the chosen one to a new `@`. Home is a separate subvolume, so
+user files are never rolled back. *Known gap:* old `@.old-*` subvolumes aren't cleaned up
+automatically yet.
+
+## The first snapshot is taken last (M2)
+"Fresh install" is created after the installer packages are removed and GRUB is configured, then
+`grub.cfg` is rebuilt so the snapshot is already in the boot menu on first boot.
+
+## LUKS1 for encrypted installs (M2)
+GRUB unlocks the disk itself (no separate `/boot`), and GRUB's LUKS2 support doesn't cover
+Argon2. Calamares is set to `luksGeneration: luks1`. Revisit when GRUB handles Argon2 or Cove
+moves to systemd-boot + UKIs.
+
+## Installed systems follow the pinned snapshot (M2, known limitation)
+The ISO and the installed system use the Arch Linux Archive snapshot in `cove.conf`, so what was
+tested is what gets installed. Until a hosted, signed `[cove]` repo exists, installed systems
+stay on that snapshot (and Cove's own packages don't update). Next step: host the repo, move
+installed systems to a rolling mirror plus `[cove]`.
+
+## Live welcome window before Calamares (M2)
+Calamares can't offer "Try" without a cancel-confirmation dialog, so the live session starts with
+a small QML window (`cove-welcome`): Try Cove closes it, Install Cove starts the installer. The
+dock also carries "Install Cove".
+
+## Calamares from the AUR, vendored (M2)
+Calamares and ckbcomp aren't in the Arch repos. Their PKGBUILDs are vendored in `packages/` and
+built into the local repo with everything else (approved). Both are removed from installed systems.
+
+## No install-time ETA (M2)
+Calamares' slideshow API doesn't expose a time estimate; the progress bar and step text are
+shown instead.
+
+## Window decoration: Aurorae SVG theme (M3)
+Generated SVGs from tokens instead of a C++ KDecoration plugin: no compiled code to maintain,
+survives KWin updates. Limits: bottom corners stay square (Aurorae has no client-area radius),
+and wide invisible resize borders need `BorderSize=None`/`NoSides`, which Cove uses.
+
+## NVIDIA: `nvidia-open-dkms`, installed online (M2)
+Detected at install time and installed from the network with the matching kernel headers. If
+the machine is offline, a marker (`/var/lib/cove/nvidia-pending`) is left for the Setup
+Assistant (M4).
+
+## Arch + archiso instead of Fedora Atomic (M1)
+See the `fedora-atomic` branch for the earlier prototype.

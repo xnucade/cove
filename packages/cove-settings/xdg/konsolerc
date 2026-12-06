@@ -1,0 +1,6 @@
+[Desktop Entry]
+DefaultProfile=Cove.profile
+
+[TabBar]
+CloseTabOnMiddleMouseButton=true
+NewTabButton=true

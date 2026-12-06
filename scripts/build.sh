@@ -46,24 +46,40 @@ if in_container; then
 fi
 command -v mkarchiso >/dev/null || die "mkarchiso not found (install archiso)"
 
-# ---- 1. Our packages -> local repo -----------------------------------------
+# ---- 1. Design system -> generated theme sources ----------------------------
+log "Generating themes from design/tokens.json"
+python3 "$ROOT/design/generate.py" --out "$BUILD/generated"
+
+# ---- 2. Our packages -> local repo -------------------------------------------
 log "Building Cove packages"
 id builder &>/dev/null || useradd -m builder
+[[ -f /etc/sudoers.d/builder ]] || echo 'builder ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 rm -rf "$BUILD/pkgsrc" "$REPO"
 mkdir -p "$BUILD/pkgsrc" "$REPO"
-for pkgbuild in "$ROOT"/packages/*/PKGBUILD; do
-    name="$(basename "$(dirname "$pkgbuild")")"
-    cp -a "$(dirname "$pkgbuild")" "$BUILD/pkgsrc/$name"
+# BUILD_ORDER first (dependencies of later packages), then everything else alphabetically.
+mapfile -t order < <(grep -vE '^\s*(#|$)' "$ROOT/packages/BUILD_ORDER")
+for dir in "$ROOT"/packages/*/; do
+    name="$(basename "$dir")"
+    [[ " ${order[*]} " == *" $name "* ]] || order+=("$name")
+done
+for name in "${order[@]}"; do
+    cp -a "$ROOT/packages/$name" "$BUILD/pkgsrc/$name"
 done
 chown -R builder: "$BUILD/pkgsrc" "$REPO"
-for dir in "$BUILD"/pkgsrc/*/; do
-    log "  makepkg $(basename "$dir")"
-    (cd "$dir" && sudo -u builder env COVE_CONF="$COVE_CONF" PKGDEST="$REPO" \
-        SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" makepkg --force --nodeps --noconfirm >/dev/null)
+export COVE_GENERATED="$BUILD/generated"
+for name in "${order[@]}"; do
+    log "  makepkg $name"
+    (cd "$BUILD/pkgsrc/$name" && sudo -u builder env COVE_CONF="$COVE_CONF" COVE_GENERATED="$COVE_GENERATED" \
+        COVE_ROOT="$ROOT" PKGDEST="$REPO" SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
+        makepkg --force --syncdeps --noconfirm --needed 2>&1 | tail -n 15)
+    # Make it resolvable for packages later in the order.
+    built=$(ls -t "$REPO"/"$name"-[0-9]*.pkg.tar.zst 2>/dev/null | head -1)
+    [[ -n $built ]] || die "makepkg produced no package for $name"
+    pacman -U --noconfirm --needed "$built" >/dev/null
 done
 repo-add --quiet "$REPO/cove.db.tar.gz" "$REPO"/*.pkg.tar.zst
 
-# ---- 2. Render the archiso profile ----------------------------------------
+# ---- 3. Render the archiso profile ----------------------------------------
 log "Rendering profile (snapshot ${ARCH_SNAPSHOT}, Cove ${COVE_VERSION} ${COVE_CODENAME})"
 rm -rf "$BUILD/profile"
 cp -a "$ROOT/profile" "$BUILD/profile"
@@ -75,7 +91,7 @@ sed -i -e "s|@COVE_VERSION@|${COVE_VERSION}|g" -e "s|@COVE_CODENAME@|${COVE_CODE
 install -Dm644 /dev/stdin "$P/airootfs/etc/pacman.d/mirrorlist" <<<"# Cove ${COVE_VERSION}: Arch snapshot ${ARCH_SNAPSHOT}
 Server = ${MIRROR}"
 
-# ---- 3. ISO ----------------------------------------------------------------
+# ---- 4. ISO ----------------------------------------------------------------
 log "Running mkarchiso"
 rm -rf "$BUILD/work"
 mkdir -p "$OUT"

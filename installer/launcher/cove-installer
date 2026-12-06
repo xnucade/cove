@@ -1,0 +1,5 @@
+#!/bin/bash
+# Start the Cove installer (Calamares) as root on the live user's Wayland session.
+pgrep -x calamares >/dev/null && exit 0
+exec sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,XDG_SESSION_TYPE,XDG_CURRENT_DESKTOP,QT_QPA_PLATFORM,DISPLAY,XAUTHORITY,LANG,LANGUAGE,LC_ALL,KDE_FULL_SESSION \
+    /usr/bin/calamares "$@"

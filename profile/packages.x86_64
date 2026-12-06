@@ -76,5 +76,27 @@ inter-font
 ttf-jetbrains-mono
 noto-fonts
 noto-fonts-emoji
+# ---- Snapshots, swap, firewall, power (M2) -------------------------------
+linux-lts
+snapper
+snap-pac
+grub-btrfs
+inotify-tools
+zram-generator
+firewalld
+plasma-firewall
+power-profiles-daemon
+pciutils
+# ---- Look (M3) -----------------------------------------------------------
+aurorae
+plymouth
+kdialog
+# ---- Installer (live only; removed from the installed system) -----------
+calamares
+ckbcomp
 # ---- Cove ---------------------------------------------------------------
 cove-branding
+cove-wallpapers
+cove-themes
+cove-settings
+cove-installer

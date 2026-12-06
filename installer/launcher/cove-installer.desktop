@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install Cove
+GenericName=System Installer
+Comment=Install Cove on this computer
+Exec=/usr/bin/cove-installer
+Icon=cove-logo
+Terminal=false
+Categories=System;
+Keywords=install;installer;setup;calamares;
+StartupNotify=true

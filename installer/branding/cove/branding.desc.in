@@ -1,0 +1,38 @@
+# Cove installer branding. Rendered at package time: @dotted.tokens@ come from design/tokens.json,
+# @COVE_*@ from cove.conf.
+---
+componentName: cove
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+windowExpanding: fullscreen
+windowSize: 1024px,680px
+windowPlacement: center
+sidebar: qml
+navigation: qml
+
+strings:
+  productName: "Cove"
+  shortProductName: "Cove"
+  version: "@COVE_VERSION@ (@COVE_CODENAME@)"
+  shortVersion: "@COVE_VERSION@"
+  versionedName: "Cove @COVE_VERSION@ (@COVE_CODENAME@)"
+  shortVersionedName: "Cove @COVE_VERSION@"
+  bootloaderEntryName: "Cove"
+  productUrl: "@COVE_HOME_URL@"
+  supportUrl: "@COVE_BUG_URL@"
+  knownIssuesUrl: "@COVE_BUG_URL@"
+  releaseNotesUrl: "@COVE_HOME_URL@/releases"
+
+images:
+  productIcon: "cove-logo-256.png"
+  productLogo: "cove-logo-256.png"
+  productWelcome: "cove-logo-512.png"
+
+style:
+  SidebarBackground: "@color.light.chrome@"
+  SidebarText: "@color.light.chromeText@"
+  SidebarTextCurrent: "@color.light.onAccent@"
+  SidebarBackgroundCurrent: "@color.light.accent@"
+
+slideshow: "show.qml"
+slideshowAPI: 2

@@ -1,0 +1,8 @@
+# Build order for packages that depend on each other (makepkg --syncdeps can only see
+# packages already built and installed). Anything not listed builds afterwards, A-Z.
+ckbcomp
+calamares
+cove-branding
+cove-wallpapers
+cove-themes
+cove-settings

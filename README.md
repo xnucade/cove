@@ -3,9 +3,10 @@
 A calm, modern, macOS-inspired Linux distribution: **Arch Linux + KDE Plasma 6 (Wayland)**,
 built with `archiso`. x86_64, UEFI only.
 
-> **Status: milestone 1 (skeleton).** The ISO boots to a stock Plasma live session.
-> Installer (Calamares), the Cove theme set, the Setup Assistant and hardware polish arrive
-> in milestones 2–5. The earlier Fedora Atomic prototype lives on the `fedora-atomic` branch.
+> **Status: milestones 2–3 (installer + look), ready for VM testing.** The ISO boots to a
+> themed Plasma live session with **Try Cove / Install Cove**; the installer sets up Btrfs with
+> snapshots and boot-menu rollback. The Setup Assistant (M4) and hardware polish (M5) come next.
+> The earlier Fedora Atomic prototype lives on the `fedora-atomic` branch.
 
 ## Repo layout
 
@@ -14,11 +15,20 @@ cove.conf                 snapshot date, version, codename (single source of tru
 profile/                  archiso profile: packages, airootfs, GRUB menus
 packages/                 PKGBUILDs for everything Cove owns -> local pacman repo
   cove-branding/          os-release, lsb-release, logo (+ pacman hook that re-applies them)
-scripts/build.sh          packages -> repo -> ISO (runs inside the builder container)
+  cove-themes/            colours, window style, Global Themes, login, boot splash, boot menu
+  cove-wallpapers/        five wallpapers, light + dark
+  cove-settings/          /etc/xdg defaults, zram, About This Computer, snapshot restore
+  cove-installer/         Calamares config + branding, live welcome (live only)
+  calamares/ ckbcomp/     vendored from the AUR (BUILD_ORDER builds them first)
+design/tokens.json        every colour, font, size, timing (single source of truth)
+design/generate.py        tokens -> every themed asset (see docs/DESIGN.md)
+design/templates/         QML/JS/ini templates with @token@ placeholders
+installer/                Calamares settings, modules, branding, target scripts, welcome
+scripts/build.sh          generate -> packages -> repo -> ISO (runs inside the builder container)
 scripts/run-vm.sh         QEMU/KVM + OVMF test VM
 scripts/smoke-test.sh     headless boot test over the serial console
 Containerfile, Makefile   `make iso` on any Linux host with podman or docker
-design/ installer/ setup-assistant/   (milestones 3, 2, 4)
+docs/                     DESIGN.md (the look), DECISIONS.md (why things are the way they are)
 ```
 
 ## Building
@@ -56,9 +66,28 @@ Options: `--fresh` (wipe disk + UEFI vars), `--disk` (boot the installed system,
 scripts/smoke-test.sh
 ```
 
-It boots the ISO headless and passes when the serial console shows `graphical.target`
-**and** `plasmashell` running for the live user. Logs and a screenshot are written to `build/smoke/`.
+It boots the ISO headless and passes when `plasmashell` is running for the live user. The boot
+log goes to `build/smoke/serial.log`, the verdict and diagnostics (from a second serial port) to
+`build/smoke/report.log`, plus a screenshot. Locally you can also preview the look without an
+ISO: `python3 design/generate.py --out build/generated`.
 CI runs it on every push.
+
+### UTM (Apple silicon or Intel Mac)
+
+Cove is x86_64, so on Apple silicon UTM **emulates** it (slow, but fine for checking the look
+and the installer). New VM → **Emulate** → Linux → boot ISO = the Cove ISO. Then:
+
+| Setting | Value |
+|---|---|
+| System → Architecture | x86_64, machine `q35`, **UEFI boot on** |
+| Memory / CPU cores | 6144 MB / 4 |
+| Display | `virtio-gpu-pci` (or `virtio-vga`); GPU acceleration optional |
+| Drives | add a 40 GB+ VirtIO or NVMe disk |
+| Network | Shared |
+
+Boot → **Try Cove** to look around, or **Install Cove**. After installing, remove the ISO
+(CD/DVD → Clear) and restart. Holding **Shift** (or Esc) during boot shows the boot menu with
+the snapshot list.
 
 ### VirtualBox (Windows host)
 
@@ -98,10 +127,19 @@ Versions are `YYYY.MM.patch` plus a codename (`cove.conf`). Tag `vYYYY.MM.patch`
 builds, smoke-tests and attaches the ISO and `SHA256SUMS` to a GitHub release. Release assets
 are capped at 2 GiB; CI fails clearly if the ISO grows past that.
 
-## Known issues (milestone 1)
+## Rolling back
 
-- Stock Breeze look, no installer yet, plain GRUB menu (5 s timeout).
-- The live session's pacman points at the pinned snapshot (by design, so the installer
-  installs exactly what was tested).
-- Cove's own repo is local to the build. A hosted, signed `[cove]` repo for installed
-  systems comes with milestone 2.
+Every pacman transaction takes a snapshot before and after (snap-pac); the first one is
+"Fresh install". To undo a bad update: restart, hold **Shift**, choose **Cove snapshots**, pick
+one. Cove starts from it and asks whether to **Restore This Snapshot**. Your Home folder is
+never rolled back. Details in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Known issues (milestones 2–3)
+
+- Installed systems stay on the pinned Arch snapshot and Cove's packages don't update yet: a
+  hosted, signed `[cove]` repo is still to come (see docs/DECISIONS.md).
+- Encrypted installs use LUKS1 (GRUB unlocks the disk).
+- NVIDIA drivers are installed only when the installer has internet access.
+- Bottom window corners are square (Aurorae limit).
+- The installer shows progress but no time estimate.
+- First-boot Setup Assistant (M4) isn't there yet.

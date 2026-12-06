@@ -1,0 +1,19 @@
+# Maintainer: Cove <https://github.com/xnucade/cove>
+# Cove's wallpapers (each with a dark variant that Plasma switches to in dark mode).
+# Drawn procedurally by design/generate.py from design/tokens.json.
+source "${COVE_CONF:-${startdir}/../../cove.conf}"
+
+pkgname=cove-wallpapers
+pkgver=${COVE_VERSION}
+pkgrel=1
+pkgdesc="Cove wallpapers (light and dark variants)"
+arch=('any')
+url="${COVE_HOME_URL}"
+license=('CC-BY-SA-4.0')
+
+package() {
+    : "${COVE_GENERATED:?set by scripts/build.sh}"
+    install -d "${pkgdir}/usr/share/wallpapers"
+    cp -r "${COVE_GENERATED}"/wallpapers/* "${pkgdir}/usr/share/wallpapers/"
+    find "${pkgdir}/usr/share/wallpapers" -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
+}

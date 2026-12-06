@@ -1,0 +1,37 @@
+#!/bin/bash
+# Runs inside the target chroot right after the live squashfs has been unpacked.
+# Turns a copy of the live system into an installable one.
+set -euo pipefail
+log() { echo "cove-target-prepare: $*"; }
+
+# 1. Kernels. mkarchiso empties /boot before squashing, but every Arch kernel package also ships
+#    its image as /usr/lib/modules/<version>/vmlinuz (that is where its own pacman hook copies
+#    from), so /boot can be rebuilt offline. Microcode is embedded by mkinitcpio's microcode hook.
+found=0
+for dir in /usr/lib/modules/*/; do
+    [[ -f "$dir/pkgbase" && -f "$dir/vmlinuz" ]] || continue
+    pkgbase="$(<"$dir/pkgbase")"
+    install -Dm644 "$dir/vmlinuz" "/boot/vmlinuz-$pkgbase"
+    log "restored /boot/vmlinuz-$pkgbase"
+    found=1
+done
+(( found )) || { echo "cove-target-prepare: no kernel found under /usr/lib/modules" >&2; exit 1; }
+
+# 2. Live-only configuration out. (Live-only packages go later, in the packages step.)
+rm -f /etc/mkinitcpio.conf.d/archiso.conf \
+      /etc/sddm.conf.d/20-cove-live-autologin.conf \
+      /etc/sudoers.d/10-cove-live \
+      /etc/systemd/journald.conf.d/volatile-storage.conf \
+      /etc/systemd/logind.conf.d/do-not-suspend.conf \
+      /etc/systemd/system-generators/systemd-gpt-auto-generator \
+      /usr/local/bin/cove-smoke-report
+rm -rf /etc/cove-live
+for unit in cove-live-user.service cove-smoke-report.service pacman-init.service etc-pacman.d-gnupg.mount; do
+    find /etc/systemd/system -name "$unit" \( -type l -o -type f \) -delete
+done
+
+# 3. pacman keyring: the live system keeps it on a tmpfs, so the copy is empty.
+rm -rf /etc/pacman.d/gnupg
+pacman-key --init >/dev/null
+pacman-key --populate archlinux >/dev/null
+log "pacman keyring initialised"

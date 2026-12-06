@@ -1,0 +1,53 @@
+# Maintainer: Cove <https://github.com/xnucade/cove>
+# Cove's look: colour schemes, window decoration, Global Themes (desktop layout, splash),
+# login screen, boot splash, boot menu, terminal colours, sounds. Everything is generated
+# from design/tokens.json by design/generate.py (COVE_GENERATED, set by scripts/build.sh).
+source "${COVE_CONF:-${startdir}/../../cove.conf}"
+
+pkgname=cove-themes
+pkgver=${COVE_VERSION}
+pkgrel=1
+pkgdesc="Cove look: colours, window style, Global Themes, login, boot splash and boot menu"
+arch=('any')
+url="${COVE_HOME_URL}"
+license=('CC-BY-SA-4.0')
+depends=('plasma-workspace' 'aurorae' 'breeze' 'breeze-icons' 'sddm' 'plymouth'
+         'inter-font' 'ttf-jetbrains-mono' 'cove-branding' 'cove-wallpapers')
+makedepends=('grub' 'fontconfig' 'inter-font' 'ttf-jetbrains-mono')
+install=cove-themes.install
+
+package() {
+    : "${COVE_GENERATED:?set by scripts/build.sh}"
+    local gen="${COVE_GENERATED}" share="${pkgdir}/usr/share"
+
+    install -Dm644 "${gen}"/plasma/color-schemes/*.colors -t "${share}/color-schemes/"
+
+    local t
+    for t in CoveLight CoveDark; do
+        install -Dm644 "${gen}/aurorae/${t}"/* -t "${share}/aurorae/themes/${t}/"
+    done
+
+    install -d "${share}/plasma/look-and-feel"
+    cp -r "${gen}"/lookandfeel/org.cove.desktop* "${share}/plasma/look-and-feel/"
+
+    install -d "${share}/sddm/themes"
+    cp -r "${gen}/sddm/cove" "${share}/sddm/themes/"
+
+    install -Dm644 "${gen}"/plymouth/cove/* -t "${share}/plymouth/themes/cove/"
+
+    install -Dm644 "${gen}"/konsole/* -t "${share}/konsole/"
+
+    install -d "${share}/sounds"
+    cp -r "${gen}/sounds/cove" "${share}/sounds/"
+
+    # Boot menu: theme + bitmap fonts made from Inter / JetBrains Mono. theme.txt asks for
+    # "Cove UI Regular 16", "Cove UI Regular 12" and "Cove Mono Regular 14".
+    local grubdir="${share}/grub/themes/cove" ui mono
+    install -Dm644 "${gen}"/grub/cove/* -t "${grubdir}/"
+    ui=$(fc-match -f '%{file}' 'Inter:style=Regular')
+    mono=$(fc-match -f '%{file}' 'JetBrains Mono:style=Regular')
+    [[ ${ui} == *Inter* && ${mono} == *JetBrains* ]] || { echo "fonts not found: ${ui} ${mono}" >&2; return 1; }
+    grub-mkfont -n "Cove UI" -s 16 -o "${grubdir}/cove-ui-16.pf2" "${ui}"
+    grub-mkfont -n "Cove UI" -s 12 -o "${grubdir}/cove-ui-12.pf2" "${ui}"
+    grub-mkfont -n "Cove Mono" -s 14 -o "${grubdir}/cove-mono-14.pf2" "${mono}"
+}

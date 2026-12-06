@@ -1,17 +1,25 @@
 #!/bin/sh
-# Waits for the autologin Plasma session and prints a verdict line the smoke test greps for.
-for _ in $(seq 1 240); do
+# Live ISO, smoke test only. Waits for the autologin Plasma session and prints a verdict line
+# that scripts/smoke-test.sh greps for, plus diagnostics either way.
+echo "COVE-SMOKE: reporter started"
+for _ in $(seq 1 300); do
     if pgrep -u live -x plasmashell >/dev/null 2>&1; then
-        sleep 5  # make sure it survives startup
+        sleep 8  # make sure it survives startup
         if pgrep -u live -x plasmashell >/dev/null 2>&1; then
-            echo "COVE-SMOKE: PASS graphical.target reached, plasmashell running for live user"
-            echo "COVE-SMOKE: session=$(loginctl show-session "$(loginctl list-sessions --no-legend | awk '$3=="live"{print $1; exit}')" -p Type --value 2>/dev/null)"
+            sid="$(loginctl list-sessions --no-legend | awk '$3=="live"{print $1; exit}')"
+            echo "COVE-SMOKE: session type=$(loginctl show-session "$sid" -p Type --value 2>/dev/null)"
+            echo "COVE-SMOKE: graphical.target=$(systemctl is-active graphical.target)"
+            echo "COVE-SMOKE: processes: $(pgrep -u live -l 'kwin_wayland|plasmashell|cove-welcome|qml' | tr '\n' ' ')"
+            systemctl --failed --no-legend --plain | sed 's/^/COVE-SMOKE: failed unit: /'
+            echo "COVE-SMOKE: PASS plasmashell running for live user"
             exit 0
         fi
     fi
     sleep 1
 done
-echo "COVE-SMOKE: FAIL plasmashell not running after 240s"
-systemctl --failed --no-legend --plain
-journalctl -b -p err --no-pager -n 40
+echo "COVE-SMOKE: graphical.target=$(systemctl is-active graphical.target)"
+systemctl --failed --no-legend --plain | sed 's/^/COVE-SMOKE: failed unit: /'
+journalctl -b -u sddm --no-pager -n 40 -o cat | sed 's/^/COVE-SMOKE: sddm: /'
+journalctl -b _UID=1000 -p warning --no-pager -n 60 -o cat | sed 's/^/COVE-SMOKE: user: /'
+echo "COVE-SMOKE: FAIL plasmashell not running after 300s"
 exit 1

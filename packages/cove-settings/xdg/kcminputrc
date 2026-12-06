@@ -1,0 +1,11 @@
+# Cove input defaults: tap to click and natural scrolling on touchpads.
+# KWin reads [Libinput][Defaults][Touchpad] for devices the user has not configured yet.
+[Libinput][Defaults][Touchpad]
+TapToClick=true
+NaturalScroll=true
+DisableWhileTyping=true
+ClickMethod=2
+
+[Mouse]
+cursorTheme=breeze_cursors
+cursorSize=24

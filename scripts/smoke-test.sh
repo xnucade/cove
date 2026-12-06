@@ -8,14 +8,15 @@
 #
 #   scripts/smoke-test.sh                 newest ISO in out/
 #   ISO=path TIMEOUT=900 scripts/smoke-test.sh
-# Artifacts: build/smoke/serial.log, build/smoke/screen.ppm
+# Artifacts: build/smoke/serial.log (boot), report.log (verdict), screen.ppm
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/scripts/ovmf.sh"
 
 ISO="${ISO:-$(latest_iso "$ROOT")}"
 SMOKE="$ROOT/build/smoke"
-LOG="$SMOKE/serial.log"
+LOG="$SMOKE/serial.log"       # ttyS0: kernel + systemd boot log
+REPORT="$SMOKE/report.log"    # ttyS1: cove-smoke-report verdict + diagnostics
 MON="$SMOKE/monitor.sock"
 rm -rf "$SMOKE"; mkdir -p "$SMOKE"
 find_ovmf
@@ -47,7 +48,7 @@ qemu-system-x86_64 \
     -kernel "$SMOKE/vmlinuz" -initrd "$SMOKE/initramfs.img" \
     -append "archisobasedir=cove archisodevice=/dev/sr0 console=tty0 console=ttyS0,115200 systemd.show_status=1 systemd.wants=cove-smoke-report.service" \
     -nic user,model=virtio-net-pci -device virtio-vga \
-    -display none -serial file:"$LOG" -monitor unix:"$MON",server,nowait \
+    -display none -serial file:"$LOG" -serial file:"$REPORT" -monitor unix:"$MON",server,nowait \
     -daemonize -pidfile "$SMOKE/qemu.pid"
 
 cleanup() { [[ -f $SMOKE/qemu.pid ]] && kill "$(cat "$SMOKE/qemu.pid")" 2>/dev/null || true; }
@@ -64,14 +65,14 @@ PY
 result=TIMEOUT
 for ((t = 0; t < TIMEOUT; t += 5)); do
     sleep 5
-    if grep -q "COVE-SMOKE: PASS" "$LOG" 2>/dev/null; then result=PASS; break; fi
-    if grep -q "COVE-SMOKE: FAIL" "$LOG" 2>/dev/null; then result=FAIL; break; fi
+    if grep -q "COVE-SMOKE: PASS" "$REPORT" 2>/dev/null; then result=PASS; break; fi
+    if grep -q "COVE-SMOKE: FAIL" "$REPORT" 2>/dev/null; then result=FAIL; break; fi
     if grep -qE "Kernel panic|emergency mode|Failed to start .*Switch Root" "$LOG" 2>/dev/null; then result=FAIL; break; fi
 done
 
-sleep 5; monitor "screendump $SMOKE/screen.ppm" || true
+monitor "sendkey shift" || true; sleep 3; monitor "screendump $SMOKE/screen.ppm" || true
 echo "==> graphical.target: $(grep -c 'Reached target.*Graphical Interface' "$LOG" || true) hit(s)"
-grep "COVE-SMOKE" "$LOG" || true
+cat "$REPORT" 2>/dev/null || true
 if [[ $result == PASS ]]; then
     echo "==> SMOKE TEST PASSED after ~${t}s"
     exit 0

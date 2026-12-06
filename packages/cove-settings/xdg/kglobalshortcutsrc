@@ -1,0 +1,3 @@
+# Meta+Space opens search; the stock shortcuts keep working.
+[services][org.kde.krunner.desktop]
+_launch=Meta+Space	Alt+Space	Alt+F2	Search
