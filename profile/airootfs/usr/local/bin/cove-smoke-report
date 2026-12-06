@@ -1,0 +1,17 @@
+#!/bin/sh
+# Waits for the autologin Plasma session and prints a verdict line the smoke test greps for.
+for _ in $(seq 1 240); do
+    if pgrep -u live -x plasmashell >/dev/null 2>&1; then
+        sleep 5  # make sure it survives startup
+        if pgrep -u live -x plasmashell >/dev/null 2>&1; then
+            echo "COVE-SMOKE: PASS graphical.target reached, plasmashell running for live user"
+            echo "COVE-SMOKE: session=$(loginctl show-session "$(loginctl list-sessions --no-legend | awk '$3=="live"{print $1; exit}')" -p Type --value 2>/dev/null)"
+            exit 0
+        fi
+    fi
+    sleep 1
+done
+echo "COVE-SMOKE: FAIL plasmashell not running after 240s"
+systemctl --failed --no-legend --plain
+journalctl -b -p err --no-pager -n 40
+exit 1

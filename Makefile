@@ -1,0 +1,29 @@
+# Cove build entry points. Snapshot/version live in cove.conf.
+include cove.conf
+
+ENGINE  ?= $(shell command -v podman 2>/dev/null || command -v docker 2>/dev/null)
+IMAGE   := cove-builder:$(subst /,,$(ARCH_SNAPSHOT))
+# label=disable: SELinux hosts (Fedora) otherwise block the build's bind mounts.
+RUNOPTS := --rm --privileged --security-opt label=disable -v $(CURDIR):/cove
+
+.PHONY: iso builder vm vm-fresh smoke clean
+
+iso: builder
+	$(ENGINE) run $(RUNOPTS) $(IMAGE)
+
+builder:
+	@test -n "$(ENGINE)" || { echo "need podman or docker"; exit 1; }
+	$(ENGINE) build --build-arg ARCH_SNAPSHOT=$(ARCH_SNAPSHOT) -t $(IMAGE) -f Containerfile .
+
+vm:
+	scripts/run-vm.sh
+
+vm-fresh:
+	scripts/run-vm.sh --fresh
+
+smoke:
+	scripts/smoke-test.sh
+
+# build/ and out/ are root-owned after a rootful (docker/sudo) build.
+clean:
+	rm -rf build out || sudo rm -rf build out

@@ -1,100 +1,107 @@
 # Cove
 
-A calm, macOS-inspired Linux desktop: **Fedora Atomic + KDE Plasma 6**, built as a
-bootable container image with [BlueBuild](https://blue-build.org).
+A calm, modern, macOS-inspired Linux distribution: **Arch Linux + KDE Plasma 6 (Wayland)**,
+built with `archiso`. x86_64, UEFI only.
 
-The base (`ghcr.io/ublue-os/kinoite-main`) provides the kernel, drivers, codecs, and
-atomic updates with rollback. Cove adds the look, the layout, and the defaults.
+> **Status: milestone 1 (skeleton).** The ISO boots to a stock Plasma live session.
+> Installer (Calamares), the Cove theme set, the Setup Assistant and hardware polish arrive
+> in milestones 2–5. The earlier Fedora Atomic prototype lives on the `fedora-atomic` branch.
 
-## What's different from stock Plasma
+## Repo layout
 
-| | |
+```
+cove.conf                 snapshot date, version, codename (single source of truth)
+profile/                  archiso profile: packages, airootfs, GRUB menus
+packages/                 PKGBUILDs for everything Cove owns -> local pacman repo
+  cove-branding/          os-release, lsb-release, logo (+ pacman hook that re-applies them)
+scripts/build.sh          packages -> repo -> ISO (runs inside the builder container)
+scripts/run-vm.sh         QEMU/KVM + OVMF test VM
+scripts/smoke-test.sh     headless boot test over the serial console
+Containerfile, Makefile   `make iso` on any Linux host with podman or docker
+design/ installer/ setup-assistant/   (milestones 3, 2, 4)
+```
+
+## Building
+
+Needs a Linux x86_64 host with podman or docker (~15 GB free).
+
+```bash
+make iso
+```
+
+This builds the `cove-builder` image (Arch pinned to `ARCH_SNAPSHOT` from `cove.conf`),
+builds Cove's packages into a local repo, then runs `mkarchiso`. Output:
+`out/cove-<version>-x86_64.iso` and `out/SHA256SUMS`.
+
+- **Rootless podman works.** `build.sh` detects it and has `pacstrap` bind-mount `/dev`
+  instead of mounting `devtmpfs`. A rootful build (docker, `sudo`, CI) uses archiso unmodified.
+- **Reproducibility:** every package comes from the Arch Linux Archive snapshot, and
+  `SOURCE_DATE_EPOCH` is the snapshot date. Bump `ARCH_SNAPSHOT` to take Arch updates.
+- **Fedora/SELinux hosts:** the Makefile already passes `--security-opt label=disable`.
+
+## Testing
+
+### QEMU/KVM (primary)
+
+```bash
+scripts/run-vm.sh
+```
+
+Options: `--fresh` (wipe disk + UEFI vars), `--disk` (boot the installed system, no ISO),
+`--no-gl` (hosts without virgl). Needs `qemu` and OVMF (`edk2-ovmf` on Arch/Fedora, `ovmf` on Debian/Ubuntu).
+
+### Smoke test
+
+```bash
+scripts/smoke-test.sh
+```
+
+It boots the ISO headless and passes when the serial console shows `graphical.target`
+**and** `plasmashell` running for the live user. Logs and a screenshot are written to `build/smoke/`.
+CI runs it on every push.
+
+### VirtualBox (Windows host)
+
+| Setting | Value |
 |---|---|
-| **Top bar** | Logo menu (app launcher), global app menu, system tray, clock. Not floating. |
-| **Dock** | Centred, floating, sized to fit, dodges windows. Pinned: Files, Browser, Terminal, Kate, Discover, Settings + Trash. |
-| **Windows** | Close / minimise / maximise on the **left**, centred titles, Magic Lamp minimise. |
-| **Spotlight** | KRunner opens centred, on `Meta+Space` (plus the stock `Alt+Space`). |
-| **Type** | Inter for the UI, JetBrains Mono for code. Papirus icons. Blue accent. |
-| **Wallpaper** | Soft colour fields, with automatic light/dark variants (`tools/make-wallpaper.py`). |
-| **Apps** | Firefox, Gwenview, Okular, Elisa, Haruna, KCalc, Kate, Flatseal as Flatpaks on first boot. |
-| **Branding** | `os-release` says Cove (`ID` stays `fedora`), hostname `cove`, logo in About. |
+| Type | Linux / Arch Linux (64-bit) |
+| System → Enable EFI | **on** (required: Cove is UEFI-only) |
+| Memory / CPUs | ≥ 4096 MB (6144 recommended) / 4 |
+| Display → Graphics Controller | **VMSVGA**, Video Memory **128 MB**, 3D Acceleration **on** |
+| Storage | ≥ 40 GB VDI on the SATA controller; ISO on an optical drive |
+| Network | NAT |
 
-## Layout
+### VMware Workstation (Windows host)
 
-```
-recipes/recipe.yml          the image definition (base, packages, flatpaks, modules)
-files/system/               copied to / in the image
-  etc/xdg/                  system-wide KDE defaults (win over Fedora's; users can still override)
-  usr/share/plasma/look-and-feel/org.cove.desktop/
-    contents/layouts/…js    the first-login panel layout (top bar + dock)
-    contents/defaults       what "apply global theme: Cove" sets
-  usr/share/wallpapers/Cove/
-  usr/share/pixmaps/cove-logo.svg
-files/scripts/branding.sh   os-release + hostname
-.github/workflows/build.yml builds + signs + pushes to ghcr.io daily and on every push
-tools/make-wallpaper.py     regenerates the wallpaper
-cosign.pub                  public signing key (cosign.key is gitignored — never commit it)
-```
+Guest OS "Other Linux 6.x kernel 64-bit". VM Settings → Options → Advanced → Firmware type
+**UEFI** (leave Secure Boot unticked). Display → **Accelerate 3D graphics** on, graphics memory
+128 MB+. Memory ≥ 4 GB, 4 cores, 40 GB NVMe or SATA disk.
 
-The panel layout only runs for a user's **first** Plasma login. To re-test it on an
-existing account: System Settings → Colours & Themes → Global Theme → Cove, tick
-"Use desktop layout from theme", Apply.
+### Real hardware
 
-## Publishing (GitHub Actions → ghcr.io)
+UEFI only, **Secure Boot off** (v1 isn't signed). In your firmware setup: Boot or Security →
+Secure Boot → Disabled. On some firmware you have to clear the platform keys or set
+"Other OS" first. Turn off CSM/legacy boot too.
 
-1. Create a GitHub repo (public is easiest: free Actions minutes, and the image can be pulled without auth).
-2. Add the signing key as a secret and push:
+## Flashing a USB stick
 
-   ```bash
-   gh secret set SIGNING_SECRET < cosign.key
-   ```
+- **Ventoy:** copy the ISO onto the stick.
+- **Etcher / Rufus:** write it in DD/ISO-image mode.
+- **dd (Linux):** `sudo dd if=out/cove-*.iso of=/dev/sdX bs=4M oflag=sync status=progress`
+  (check `/dev/sdX` with `lsblk` first; this overwrites the whole device).
 
-   ```bash
-   git push -u origin main
-   ```
+Always verify first: `sha256sum -c SHA256SUMS`.
 
-3. After the first build, make the `cove` package public under the repo's
-   **Packages** (GitHub creates new packages as private).
+## Releases
 
-## Installing
+Versions are `YYYY.MM.patch` plus a codename (`cove.conf`). Tag `vYYYY.MM.patch` and CI
+builds, smoke-tests and attaches the ISO and `SHA256SUMS` to a GitHub release. Release assets
+are capped at 2 GiB; CI fails clearly if the ISO grows past that.
 
-**From an existing Fedora Atomic install** (Kinoite, Silverblue, Bazzite, Aurora…):
+## Known issues (milestone 1)
 
-```bash
-rpm-ostree rebase ostree-unverified-registry:ghcr.io/xnucade/cove:latest
-```
-
-Reboot, then switch to the signed image so future updates are verified:
-
-```bash
-rpm-ostree rebase ostree-image-signed:docker://ghcr.io/xnucade/cove:latest
-```
-
-**Fresh install ISO** (on any Linux box with podman, e.g. the OptiPlex):
-
-```bash
-sudo bluebuild generate-iso --iso-name cove.iso image ghcr.io/xnucade/cove
-```
-
-ISOs are a few GB, so host them somewhere other than GitHub (R2 works).
-
-## Building locally
-
-```bash
-podman run --rm --user 0:0 --security-opt label=disable -v "$PWD":/bluebuild -w /bluebuild ghcr.io/blue-build/cli:latest bluebuild generate -o Containerfile recipes/recipe.yml
-```
-
-```bash
-podman build --security-opt label=disable -t localhost/cove:test -f Containerfile .
-```
-
-`label=disable` is needed on SELinux hosts (Fedora): the build bind-mounts generated
-scripts from the context, which SELinux otherwise blocks.
-
-## Known gaps / roadmap
-
-- **Login screen**: Fedora 45 uses the new Plasma Login Manager (not SDDM); not themed yet.
-- **GTK apps in the global menu**: `appmenu-gtk3-module` isn't packaged for Fedora 45, so GTK/Electron apps keep their in-window menus.
-- **Icons**: Papirus is a placeholder; a custom Cove icon set is the biggest remaining visual win.
-- **Translucent top bar / blur**, Plymouth boot splash, a first-boot welcome app, touchpad natural scrolling by default.
-- **Legal**: keep Apple fonts, icons, wallpapers and names out of the image. "Inspired by", never copied.
+- Stock Breeze look, no installer yet, plain GRUB menu (5 s timeout).
+- The live session's pacman points at the pinned snapshot (by design, so the installer
+  installs exactly what was tested).
+- Cove's own repo is local to the build. A hosted, signed `[cove]` repo for installed
+  systems comes with milestone 2.

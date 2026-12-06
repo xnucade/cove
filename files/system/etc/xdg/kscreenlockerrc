@@ -1,6 +1,0 @@
-[Greeter]
-WallpaperPlugin=org.kde.image
-
-[Greeter][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/wallpapers/Cove/
-PreviewImage=file:///usr/share/wallpapers/Cove/

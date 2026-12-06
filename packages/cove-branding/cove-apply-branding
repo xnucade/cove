@@ -1,0 +1,7 @@
+#!/bin/sh
+# /usr/lib/os-release and /etc/lsb-release belong to the filesystem and lsb-release
+# packages, so Cove can't ship them directly. A pacman hook re-applies our copies
+# whenever either package (or this one) is installed or upgraded.
+set -eu
+install -m644 /usr/share/cove/os-release /usr/lib/os-release
+install -m644 /usr/share/cove/lsb-release /etc/lsb-release

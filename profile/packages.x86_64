@@ -1,0 +1,80 @@
+# ---- Base system --------------------------------------------------------
+base
+linux
+linux-firmware
+sof-firmware
+intel-ucode
+amd-ucode
+mkinitcpio
+mkinitcpio-archiso
+grub
+efibootmgr
+sudo
+nano
+less
+man-db
+arch-install-scripts
+# ---- Filesystems / disks (installer needs these from M2) ----------------
+btrfs-progs
+dosfstools
+e2fsprogs
+exfatprogs
+ntfs-3g
+cryptsetup
+# ---- Networking, Bluetooth, audio, printing -----------------------------
+networkmanager
+bluez
+bluez-utils
+pipewire
+pipewire-alsa
+pipewire-pulse
+wireplumber
+cups
+# ---- VM guest tools (units gated by ConditionVirtualization) ------------
+qemu-guest-agent
+spice-vdagent
+virtualbox-guest-utils
+open-vm-tools
+# ---- Plasma 6 (Wayland) -------------------------------------------------
+plasma-desktop
+plasma-workspace
+kwin
+sddm
+sddm-kcm
+systemsettings
+kscreen
+plasma-nm
+plasma-pa
+bluedevil
+powerdevil
+kinfocenter
+kde-gtk-config
+breeze-gtk
+xdg-desktop-portal-kde
+polkit-kde-agent
+kwallet-pam
+print-manager
+kio-extras
+ffmpegthumbs
+xdg-user-dirs
+# ---- App Store: Discover with pacman (PackageKit) + Flatpak -------------
+discover
+packagekit-qt6
+flatpak
+# ---- Default apps -------------------------------------------------------
+dolphin
+konsole
+kate
+gwenview
+haruna
+elisa
+spectacle
+ark
+firefox
+# ---- Fonts --------------------------------------------------------------
+inter-font
+ttf-jetbrains-mono
+noto-fonts
+noto-fonts-emoji
+# ---- Cove ---------------------------------------------------------------
+cove-branding
