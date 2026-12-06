@@ -1,4 +1,4 @@
-# Cove installer branding. Rendered at package time: @dotted.tokens@ come from design/tokens.json,
+# Cove installer branding. Rendered at package time: token placeholders (at-sign, dotted path, at-sign) come from design/tokens.json,
 # @COVE_*@ from cove.conf.
 ---
 componentName: cove
