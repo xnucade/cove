@@ -14,8 +14,9 @@ url="${COVE_HOME_URL}"
 license=('CC-BY-SA-4.0' 'CC-BY-SA-3.0' 'CC-BY-4.0' 'LicenseRef-Public-Domain')
 makedepends=('python' 'python-pillow')
 
-# Wikimedia asks automated clients to identify themselves.
-DLAGENTS=('https::/usr/bin/curl -qgb "" -fLC - --retry 3 --retry-delay 5 -A "CoveBuild/1.0 (+https://github.com/xnucade/cove)" -o %o %u')
+# Wikimedia asks automated clients to identify themselves. makepkg splits this on spaces and
+# ignores quotes, so no argument may contain a space (or be quoted).
+DLAGENTS=('https::/usr/bin/curl -qgfLC - --retry 3 --retry-delay 5 -A CoveBuild/1.0+https://github.com/xnucade/cove -o %o %u')
 
 _c=https://upload.wikimedia.org/wikipedia/commons
 source=(
