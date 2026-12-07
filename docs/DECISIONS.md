@@ -2,6 +2,11 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Photo wallpapers downloaded at build time, not committed (M3+)
+The ten originals are ~185 MB; keeping them out of git keeps clones small. They're fetched from
+upload.wikimedia.org by makepkg and pinned by sha256, so a changed or replaced file fails the
+build instead of slipping in. The 5K outputs add ~31 MB to the ISO.
+
 ## Visual pass: four AUR add-ons, vendored (M3+)
 Better Blur DX, KDE Rounded Corners, Geometry Change and Bibata cursors are vendored from the
 AUR into `packages/` (approved). The three KWin effects are compiled against the exact KWin in

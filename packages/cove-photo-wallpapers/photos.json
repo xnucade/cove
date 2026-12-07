@@ -1,0 +1,126 @@
+{
+  "_comment": "Photo wallpapers. 'file' must match a source=() name in the PKGBUILD. focus = [x, y] centre of the 16:9 crop, 0..1.",
+  "size": [5120, 2880],
+  "photos": [
+    {
+      "id": "Sossusvlei",
+      "name": "Sossusvlei",
+      "file": "sossusvlei.jpg",
+      "caption": "Dune 45 in Sossusvlei at sunrise, Namibia",
+      "artist": "Giles Laurent",
+      "license": "CC-BY-SA-4.0",
+      "licenseName": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:006_Dune_45_in_Sossusvlei_at_sunrise_Photo_by_Giles_Laurent.jpg",
+      "focus": [0.5, 0.5]
+    },
+    {
+      "id": "Algodones",
+      "name": "Algodones",
+      "file": "algodones.jpg",
+      "caption": "Imperial Sand Dunes, southeastern California",
+      "artist": "Carol M. Highsmith (Library of Congress)",
+      "license": "LicenseRef-Public-Domain",
+      "licenseName": "Public domain",
+      "licenseUrl": "https://www.loc.gov/pictures/item/2013630449/",
+      "page": "https://commons.wikimedia.org/wiki/File:Imperial_Sand_Dunes2C_Southeastern_California_LCCN2013630449.jpg",
+      "focus": [0.5, 0.5]
+    },
+    {
+      "id": "LakeMystery",
+      "name": "Lake Mystery",
+      "file": "lake-mystery.jpg",
+      "caption": "Lake Mystery, Canterbury, New Zealand",
+      "artist": "Michal Klajban",
+      "license": "CC-BY-SA-4.0",
+      "licenseName": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Lake_Mystery,_Canterbury,_New_Zealand_05.jpg",
+      "focus": [0.5, 0.5]
+    },
+    {
+      "id": "Myvatn",
+      "name": "Mývatn",
+      "file": "myvatn.jpg",
+      "caption": "Northern lights over Mývatn, Iceland",
+      "artist": "Giles Laurent",
+      "license": "CC-BY-SA-4.0",
+      "licenseName": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:039_Northern_lights_over_M%C3%BDvatn_(Iceland)_Photo_by_Giles_Laurent.jpg",
+      "focus": [0.5, 0.5]
+    },
+    {
+      "id": "Abisko",
+      "name": "Abisko",
+      "file": "abisko.jpg",
+      "caption": "Aurora in Abisko near Torneträsk, Sweden",
+      "artist": "Pavel.shyshkouski",
+      "license": "CC-BY-SA-4.0",
+      "licenseName": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Aurora_in_Abisko_near_Tornetr%C3%A4sk.jpg",
+      "focus": [0.5, 0.5]
+    },
+    {
+      "id": "Lofoten",
+      "name": "Lofoten",
+      "file": "lofoten.jpg",
+      "caption": "Cirrus front over Austnesfjorden, Lofoten, Norway",
+      "artist": "Ximonic (Simo Räsänen)",
+      "license": "CC-BY-SA-3.0",
+      "licenseName": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Cirrus_front_over_Austnesfjorden,_Austv%C3%A5g%C3%B8ya,_Lofoten,_Norway,_2015_April.jpg",
+      "focus": [0.5, 0.5]
+    },
+    {
+      "id": "Fjord",
+      "name": "Fjord",
+      "file": "fjord.jpg",
+      "caption": "Tip of the fjord, from above",
+      "artist": "Marius Valen",
+      "license": "CC-BY-SA-4.0",
+      "licenseName": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Tip_of_the_fjord-Abstract.jpg",
+      "focus": [0.5, 0.5]
+    },
+    {
+      "id": "CosmicCliffs",
+      "name": "Cosmic Cliffs",
+      "file": "cosmic-cliffs.jpg",
+      "caption": "Cosmic Cliffs in the Carina Nebula, James Webb Space Telescope",
+      "artist": "NASA, ESA, CSA, and STScI",
+      "license": "LicenseRef-Public-Domain",
+      "licenseName": "Public domain",
+      "licenseUrl": "https://webbtelescope.org/copyright",
+      "page": "https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_Webb_Reveals_Cosmic_Cliffs,_Glittering_Landscape_of_Star_Birth.jpg",
+      "focus": [0.5, 0.5]
+    },
+    {
+      "id": "Baikal",
+      "name": "Baikal",
+      "file": "baikal.jpg",
+      "caption": "Lake Baikal in winter, Russia",
+      "artist": "Sergey Pesterev",
+      "license": "CC-BY-SA-4.0",
+      "licenseName": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Lake_Baikal_in_winter.jpg",
+      "focus": [0.5, 0.5]
+    },
+    {
+      "id": "Aresquiers",
+      "name": "Aresquiers",
+      "file": "aresquiers.jpg",
+      "caption": "Sunset on the Aresquiers beach, France",
+      "artist": "Christian Ferrer",
+      "license": "CC-BY-4.0",
+      "licenseName": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Sunset_on_the_Aresquiers_beach.jpg",
+      "focus": [0.5, 0.5]
+    }
+  ]
+}

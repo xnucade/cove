@@ -19,6 +19,7 @@ packages/                 PKGBUILDs for everything Cove owns -> local pacman rep
   cove-branding/          os-release, lsb-release, logo (+ pacman hook that re-applies them)
   cove-themes/            colours, window style, Global Themes, login, boot splash, boot menu
   cove-wallpapers/        five 5K wallpapers, light + dark
+  cove-photo-wallpapers/  ten 5K photos from Wikimedia Commons (pinned, credited)
   cove-settings/          /etc/xdg defaults, effects guard, zram, About This Computer, snapshot restore
   cove-appearance/        builds apps/cove-appearance
   cove-installer/         Calamares config + branding, live welcome (live only)

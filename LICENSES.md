@@ -45,6 +45,25 @@ The GRUB theme's bitmap fonts are converted at build time from Inter and JetBrai
 | Geometry Change (KWin animation effect) | AUR PKGBUILD, vendored in `packages/kwin-effects-geometry-change/` | GPL-3.0-or-later |
 | Bibata Modern cursors (prebuilt release) | AUR PKGBUILD, vendored in `packages/bibata-cursor-theme-bin/` | GPL-3.0-or-later |
 
+## Photo wallpapers (`cove-photo-wallpapers`)
+
+From Wikimedia Commons, cropped to 16:9 and resized to 5120×2880 by Cove (no other changes).
+Each adapted image is offered under its original's licence. Full credits ship in
+`/usr/share/licenses/cove-photo-wallpapers/CREDITS`.
+
+| Wallpaper | Photo by | License | Source |
+|---|---|---|---|
+| Sossusvlei (Dune 45 in Sossusvlei at sunrise, Namibia) | Giles Laurent | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:006_Dune_45_in_Sossusvlei_at_sunrise_Photo_by_Giles_Laurent.jpg) |
+| Algodones (Imperial Sand Dunes, southeastern California) | Carol M. Highsmith (Library of Congress) | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:Imperial_Sand_Dunes2C_Southeastern_California_LCCN2013630449.jpg) |
+| Lake Mystery (Lake Mystery, Canterbury, New Zealand) | Michal Klajban | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Lake_Mystery,_Canterbury,_New_Zealand_05.jpg) |
+| Mývatn (Northern lights over Mývatn, Iceland) | Giles Laurent | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:039_Northern_lights_over_M%C3%BDvatn_(Iceland)_Photo_by_Giles_Laurent.jpg) |
+| Abisko (Aurora in Abisko near Torneträsk, Sweden) | Pavel.shyshkouski | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Aurora_in_Abisko_near_Tornetr%C3%A4sk.jpg) |
+| Lofoten (Cirrus front over Austnesfjorden, Lofoten, Norway) | Ximonic (Simo Räsänen) | CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Cirrus_front_over_Austnesfjorden,_Austv%C3%A5g%C3%B8ya,_Lofoten,_Norway,_2015_April.jpg) |
+| Fjord (Tip of the fjord, from above) | Marius Valen | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Tip_of_the_fjord-Abstract.jpg) |
+| Cosmic Cliffs (Cosmic Cliffs in the Carina Nebula, James Webb Space Telescope) | NASA, ESA, CSA, and STScI | Public domain | [Commons](https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_Webb_Reveals_Cosmic_Cliffs,_Glittering_Landscape_of_Star_Birth.jpg) |
+| Baikal (Lake Baikal in winter, Russia) | Sergey Pesterev | CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Lake_Baikal_in_winter.jpg) |
+| Aresquiers (Sunset on the Aresquiers beach, France) | Christian Ferrer | CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Sunset_on_the_Aresquiers_beach.jpg) |
+
 ## Not shipped (by policy)
 
 No Apple fonts (SF Pro/Mono/Rounded), icons, wallpapers, sounds, cursors or trademarks.

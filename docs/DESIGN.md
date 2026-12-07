@@ -60,6 +60,17 @@ image on their own.
 - **Icons and cursor**: Papirus (light) / Papirus-Dark, following the Global Theme; Bibata
   Modern Classic cursor (`theme.*` tokens).
 
+## Wallpapers
+
+- **Generated** (`cove-wallpapers`, default Tide): Tide, Shoal, Lagoon, Dune and Aurora are
+  drawn by `generate.py` at 5120×2880 from the `wallpapers` tokens, each with a dark variant.
+- **Photos** (`cove-photo-wallpapers`): ten 5K photos from Wikimedia Commons — dunes, lakes,
+  auroras, fjords, ice, coast and the Webb "Cosmic Cliffs". Originals are pinned by sha256 and
+  downloaded at build time; `prepare.py` crops them to 16:9 around a focus point and resizes
+  them. Photographer, licence and source page live in `photos.json`, which feeds each
+  wallpaper's metadata (shown in the picker) and `/usr/share/licenses/cove-photo-wallpapers/CREDITS`.
+  Only CC BY, CC BY-SA and public-domain photos are allowed.
+
 ## Glass, corners and motion
 
 - **Glass** (`glass.*`): Better Blur DX replaces KWin's blur. Panels, the dock, menus and

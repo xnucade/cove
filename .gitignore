@@ -7,3 +7,4 @@ cosign.private
 *.pkg.tar.zst
 packages/*/src/
 packages/*/pkg/
+packages/cove-photo-wallpapers/*.jpg
