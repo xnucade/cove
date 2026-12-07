@@ -315,12 +315,12 @@ void Backend::reconfigureEffect(const QString &effectId) const
     QDBusMessage msg = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s,
                                                       u"reconfigureEffect"_s);
     msg << effectId;
-    QDBusConnection::sessionBus().asyncCall(msg);
+    QDBusConnection::sessionBus().send(msg);
 }
 
 void Backend::reconfigureKWin() const
 {
-    QDBusConnection::sessionBus().asyncCall(
+    QDBusConnection::sessionBus().send(
         QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/KWin"_s, u"org.kde.KWin"_s, u"reconfigure"_s));
 }
 

@@ -71,7 +71,7 @@ for name in "${order[@]}"; do
     log "  makepkg $name"
     (cd "$BUILD/pkgsrc/$name" && sudo -u builder env COVE_CONF="$COVE_CONF" COVE_GENERATED="$COVE_GENERATED" \
         COVE_ROOT="$ROOT" PKGDEST="$REPO" SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
-        makepkg --force --syncdeps --noconfirm --needed 2>&1 | tail -n 15)
+        makepkg --force --syncdeps --noconfirm --needed 2>&1 | tail -n 40)
     # Make it resolvable for packages later in the order.
     built=$(ls -t "$REPO"/"$name"-[0-9]*.pkg.tar.zst 2>/dev/null | head -1)
     [[ -n $built ]] || die "makepkg produced no package for $name"
