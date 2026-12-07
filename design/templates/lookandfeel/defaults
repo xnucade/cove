@@ -8,7 +8,7 @@ ColorScheme=%%SCHEME%%
 Theme=%%ICONS%%
 
 [plasmarc][Theme]
-name=default
+name=cove
 
 [kcminputrc][Mouse]
 cursorTheme=@theme.cursor@

@@ -2,6 +2,30 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Our own Plasma Style instead of Breeze's (M3+)
+Breeze's panel and popup frames are nearly opaque with 6 px corners, so the blur barely showed
+and popups looked like flat boxes. A generated Plasma Style lets the tokens set tint, radius,
+hairline, mask and shadow for panels, popups, tooltips, popup headers and dock tiles. Pieces
+are drawn with exact coordinates and filled (not stroked) rings: KSvg sizes frame borders
+from each element's bounding box, and both SVG rotations and stroke widths add a fraction of
+a pixel that shows up as seams.
+
+## Window shadows from the corners effect, not the decoration (M3+)
+With rounded corners the decoration's shadow and outline (drawn for a 12 px Aurorae frame)
+didn't match the effect's squircle, which left stray outlines at the corners. The effect now
+draws both; the decoration keeps its padding but paints no shadow.
+
+## Konsole follows light / dark by switching the default profile (M3+)
+Konsole has no "follow the colour scheme" option. `cove-terminal-theme` (a user path unit on
+`kdeglobals`) picks "Cove" or "Cove Dark" by the window background brightness and sets it as
+the default for new windows. Open windows keep their colours: switching them would need
+Konsole's security-sensitive D-Bus API, which would let any app type into terminals.
+
+## NVK in the live image (M3+)
+RTX 20-series and newer NVIDIA cards only get hardware OpenGL from nouveau through NVK
+(`vulkan-nouveau`; Mesa runs GL on Vulkan via zink). Without it KWin runs on llvmpipe: no
+blur, no animations, and a laggy desktop. Found on real hardware.
+
 ## Photo wallpapers downloaded at build time, not committed (M3+)
 The ten originals are ~185 MB; keeping them out of git keeps clones small. They're fetched from
 upload.wikimedia.org by makepkg and pinned by sha256, so a changed or replaced file fails the

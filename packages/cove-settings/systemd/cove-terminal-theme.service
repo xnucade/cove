@@ -1,0 +1,8 @@
+[Unit]
+Description=Match Konsole's Cove profile to light / dark mode
+# kdeglobals is written in bursts; never let that trip the start limit.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/cove/cove-terminal-theme

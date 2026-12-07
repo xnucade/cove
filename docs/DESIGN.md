@@ -14,6 +14,7 @@ turns it into everything Cove ships:
 | `plasma/color-schemes/CoveLight.colors`, `CoveDark.colors` | Plasma + all Qt/KDE apps |
 | `plasma/kdeglobals` | `/etc/xdg/kdeglobals`: fonts, light scheme, auto light/dark |
 | `aurorae/CoveLight`, `CoveDark` | window title bars and buttons |
+| `plasma/desktoptheme/cove` | Plasma Style: glass panels, popups, tooltips, dock tiles |
 | `lookandfeel/org.cove.desktop[.dark]` | Global Themes: desktop layout, splash, defaults |
 | `sddm/cove` | login screen |
 | `plymouth/cove` | boot splash |
@@ -48,12 +49,20 @@ image on their own.
 ## Desktop
 
 - **Top bar** (`space.topBarHeight`): Cove menu (logo) · app menu · … · status icons · clock.
-- **Dock** (`space.dockHeight`): floating, centred, only as wide as its icons, dodges windows,
-  trash at the end. Live session adds "Install Cove" first.
+  Floating: a rounded glass strip `space.panelGap` from the screen edge, so its menus open as
+  floating cards. It settles against the edge and turns opaque while a window is maximised.
+- **Dock** (`space.dockHeight`): floating `space.dockGap` above the edge, centred, only as wide
+  as its icons, dodges windows, trash at the end. Focused app: a soft rounded tile and an accent
+  bar; other running apps: a grey bar. Live session adds "Install Cove" first.
+- **Launcher**: favourites seeded with browser, Files, Terminal, Discover, Kate, Appearance and
+  System Settings.
 - **Windows**: close / minimise / maximise on the **left**, as rounded-square "pebble" buttons
   with their symbols always visible (not colour-only). Close turns coral on hover, the others
-  take the accent. Title bar `space.titlebarHeight`, top corners `radius.window`, a soft
-  shadow that is lighter on inactive windows, and a hairline outline.
+  take the accent. Title bar `space.titlebarHeight`, corners `radius.window`, a soft shadow
+  (`shadow.windowEffect`) that is lighter on inactive windows, and a hairline outline.
+- **Terminal**: Konsole with JetBrains Mono, 12 px padding and a faint glass (`glass.terminalOpacity`),
+  the one content surface allowed to blur. New windows follow light / dark mode
+  (`cove-terminal-theme`, a user path unit watching `kdeglobals`).
 - **Search**: Meta+Space opens KRunner as a floating box in the centre (Alt+Space still works).
 - **Touchpads**: tap to click and natural scrolling by default.
 - **Fonts**: Inter for the UI, JetBrains Mono for code.
@@ -76,9 +85,18 @@ image on their own.
 - **Glass** (`glass.*`): Better Blur DX replaces KWin's blur. Panels, the dock, menus and
   popups get a frosted blur with a little noise and extra saturation, plus a soft concave
   "liquid" refraction at the edges. Menus are 80 % opaque (`breezerc`) so the glass shows.
+- **Plasma Style "Cove"** (`plasma/desktoptheme/cove`, generated): the shapes behind the glass.
+  Panels `radius.panel`, popups `radius.popup`, tooltips `radius.tooltip`, each with a rounded
+  blur mask, a hairline, a faint white sheen along the top edge and a soft shadow
+  (`shadow.panel`, `shadow.popup`). Tint over the blur is `glass.panelOpacity` /
+  `popupOpacity` / `tooltipOpacity`; `baseOpacity` where blur is off; panels go fully opaque
+  next to a maximised window. Every colour comes from the active colour scheme, so one style
+  serves light and dark. Popup headers and footers reach the rounded corners; dock tiles are
+  drawn by the same style.
 - **Corners** (`radius.window`): KDE Rounded Corners rounds all four window corners with a
-  squircle and a hairline outline from the palette; maximised and full-screen windows are
-  square.
+  squircle and a hairline outline from the palette, and draws the window shadow too, so
+  outline and shadow follow one curve (the Aurorae decoration draws neither). Maximised and
+  full-screen windows are square.
 - **Motion** (`motion.*`): animation speed 0.85×; Geometry Change animates maximise, tiling
   and resizes; Magic Lamp for minimise; windows dim behind authentication dialogs. Wobbly
   windows stay off.

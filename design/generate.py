@@ -16,6 +16,7 @@ Output layout:
     plasma/color-schemes/           CoveLight.colors, CoveDark.colors
     plasma/kdeglobals               /etc/xdg/kdeglobals (light scheme + fonts + defaults)
     aurorae/CoveLight|CoveDark/     window decoration
+    plasma/desktoptheme/cove/       Plasma Style: glass panels, popups, tooltips (both modes)
     konsole/                        terminal colour schemes
     qml/CoveTokens.js               tokens for every QML surface (SDDM, installer, launcher, splash)
     calamares/stylesheet.qss        installer widget styling
@@ -415,8 +416,11 @@ def aurorae_decoration(t: dict, mode: str) -> str:
     p = t["color"][mode]
     S = t["shadow"]["window"]["size"]
     R = t["radius"]["window"]
-    base_alpha = t["shadow"]["window"][mode]
-    o_alpha = t["shadow"]["outline"][mode]
+    # The decoration draws no shadow or outline: the rounded-corners effect draws both around the
+    # clipped window, so they follow its radius. Two sets (ours square-ish, its rounded) showed as
+    # stray outlines at the corners. Padding S is kept so the frame geometry stays the same.
+    base_alpha = 0.0
+    o_alpha = 0.0
     parts = []
     defs = []
     gid = [0]
@@ -628,6 +632,346 @@ def gen_aurorae(t: dict, out: Path, version: str) -> None:
         _ = R
 
 
+# --------------------------------------------------------------------------- Plasma Style
+# One Plasma Style ("cove") serves light and dark: every colour comes from the active colour
+# scheme through Plasma's current-color-scheme stylesheet, so only alphas and shapes live here.
+#
+# KSvg frame anatomy, per prefix P ("" or "header-" ...):
+#   P-topleft P-top P-topright P-left P-center P-right P-bottomleft P-bottom P-bottomright
+#   P-hint-{top,bottom,left,right}-margin   content margins (else the border size)
+#   mask-P<piece>                          opaque shape KWin blurs behind (rounded blur)
+#   shadow-<piece>, shadow-hint-*-margin   KWin shadow tiles around the window
+# Panels also read thick-* (applet padding) and floating-* (the gap a floating panel keeps).
+# Pieces are sized by their bounding boxes, so _Sheet lays them out without overlap.
+PLASMA_STYLE_ID = "cove"
+_SCHEME_CSS = (
+    '<style id="current-color-scheme" type="text/css">'
+    ".ColorScheme-Text{color:#232629;}.ColorScheme-Background{color:#eff0f1;}"
+    ".ColorScheme-ViewBackground{color:#fcfcfc;}.ColorScheme-Highlight{color:#3daee9;}"
+    ".ColorScheme-NegativeText{color:#da4453;}"
+    "</style>"
+)
+_EDGE = 4  # length of the stretched edge / centre pieces
+
+
+class _Sheet:
+    def __init__(self) -> None:
+        self.parts: list[str] = []
+        self.defs: list[str] = []
+        self.x = self.y = self.row = self.width = 0
+        self.n = 0
+
+    def _slot(self, w: float, h: float) -> tuple[float, float]:
+        if self.x and self.x + w > 640:
+            self.x, self.y, self.row = 0, self.y + self.row + 10, 0
+        x, y = self.x, self.y
+        self.x += w + 10
+        self.row = max(self.row, h)
+        self.width = max(self.width, self.x)
+        return x, y
+
+    def gid(self) -> str:
+        self.n += 1
+        return f"g{self.n}"
+
+    def add(self, id_: str, w: float, h: float, body: str) -> None:
+        """body is drawn in local 0..w x 0..h space."""
+        x, y = self._slot(w, h)
+        self.parts.append(f'<g id="{id_}" transform="translate({x} {y})">{body}</g>')
+
+    def hint(self, id_: str, w: float, h: float) -> None:
+        x, y = self._slot(w, h)
+        self.parts.append(f'<rect id="{id_}" x="{x}" y="{y}" width="{w}" height="{h}" fill="#ff00ff"/>')
+
+    def svg(self) -> str:
+        h = self.y + self.row + 10
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{h}">\n'
+            f"{_SCHEME_CSS}\n<defs>{''.join(self.defs)}</defs>\n" + "\n".join(self.parts) + "\n</svg>\n"
+        )
+
+
+_CORNERS = ("topleft", "topright", "bottomright", "bottomleft")
+
+
+def _turn(i: int, n: float):
+    """Map a point drawn for the top-left corner of an n x n piece onto corner i (tl, tr, br, bl).
+    Exact coordinates instead of an SVG rotate(), whose rounding leaves a 1 px seam between pieces."""
+    return [
+        lambda x, y: (x, y),
+        lambda x, y: (n - y, x),
+        lambda x, y: (n - x, n - y),
+        lambda x, y: (y, n - x),
+    ][i]
+
+
+def _fmt(v: float) -> str:
+    return f"{v:.3f}".rstrip("0").rstrip(".")
+
+
+def _arc(f, x0, y0, r, x1, y1) -> str:
+    """Path for a clockwise arc from (x0, y0) to (x1, y1), mapped through f."""
+    a, b = f(x0, y0)
+    c, d = f(x1, y1)
+    return f"M{_fmt(a)} {_fmt(b)}A{_fmt(r)} {_fmt(r)} 0 0 1 {_fmt(c)} {_fmt(d)}"
+
+
+def _ring(f, R: float, inset: float) -> str:
+    """Filled 1 px quarter ring for the top-left corner, `inset` px in from the edge, mapped through f.
+    Filled rather than stroked: a stroke's width counts toward the element's bounds and KSvg sizes the
+    border from them, which leaves a seam."""
+    r0, r1 = R - inset, R - inset - 1
+    a, b = f(R, inset + 1)
+    c, d = f(inset + 1, R)
+    return f"{_arc(f, inset, R, r0, R, inset)}L{_fmt(a)} {_fmt(b)}A{_fmt(r1)} {_fmt(r1)} 0 0 0 {_fmt(c)} {_fmt(d)}Z"
+
+
+def _box(f, x, y, w, h) -> str:
+    """rect attributes for an axis-aligned box mapped through f."""
+    (a, b), (c, d) = f(x, y), f(x + w, y + h)
+    return f'x="{_fmt(min(a, c))}" y="{_fmt(min(b, d))}" width="{_fmt(abs(c - a))}" height="{_fmt(abs(d - b))}"'
+
+
+def _paint(kind: str, alpha: float) -> str:
+    """Fill attributes: 'bg' / 'text' follow the colour scheme, 'mask' is opaque black."""
+    if kind == "mask":
+        return 'fill="#000000"'
+    cls = {
+        "bg": "ColorScheme-Background",
+        "text": "ColorScheme-Text",
+        "accent": "ColorScheme-Highlight",
+        "negative": "ColorScheme-NegativeText",
+    }[kind]
+    return f'class="{cls}" fill="currentColor" fill-opacity="{alpha:.3f}"'
+
+
+def _plasma_frame(
+    sh: _Sheet,
+    prefix: str,
+    R: int,
+    fill: tuple[str, float],
+    line: float = 0.0,
+    sheen: float = 0.0,
+    rounded=(1, 1, 1, 1),
+    lines=(1, 1, 1, 1),
+) -> None:
+    """A rounded frame. rounded = corners (tl, tr, br, bl); lines = hairline on (top, right, bottom, left).
+    line is the hairline alpha (ColorScheme-Text); sheen a white highlight just inside the top edge."""
+    E, F = _EDGE, _paint(*fill)
+    ln = 'class="ColorScheme-Text" fill="currentColor" fill-opacity="%.3f"' % line
+    for i, name in enumerate(_CORNERS):
+        # Drawn as the top-left corner and mapped into place. Local top = side i, local left = side i-1.
+        f = _turn(i, R)
+        top_line, left_line = lines[i], lines[(i + 3) % 4]
+        if rounded[i]:
+            cx, cy = f(R, R)
+            body = f'<path d="{_arc(f, 0, R, R, R, 0)}L{_fmt(cx)} {_fmt(cy)}Z" {F}/>'
+            if line and (top_line or left_line):
+                body += f'<path d="{_ring(f, R, 0)}" {ln}/>'
+            if sheen and i in (0, 1):
+                g = sh.gid()
+                sh.defs.append(  # fades from the top edge downwards
+                    f'<linearGradient id="{g}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="{R}">'
+                    f'<stop offset="0" stop-color="#fff" stop-opacity="{sheen:.3f}"/>'
+                    f'<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+                )
+                body += f'<path d="{_ring(f, R, 1)}" fill="url(#{g})"/>'
+        else:
+            body = f'<rect width="{R}" height="{R}" {F}/>'
+            if line and top_line:
+                body += f'<rect {_box(f, 0, 0, R, 1)} {ln}/>'
+            if line and left_line:
+                body += f'<rect {_box(f, 0, 0, 1, R)} {ln}/>'
+        sh.add(f"{prefix}{name}", R, R, body)
+
+    def edge(name, w, h, line_rect, sheen_rect=None):
+        body = f'<rect width="{w}" height="{h}" {F}/>'
+        if line and line_rect:
+            x, y, lw, lh = line_rect
+            body += f'<rect x="{x}" y="{y}" width="{lw}" height="{lh}" {ln}/>'
+        if sheen and sheen_rect:
+            x, y, lw, lh = sheen_rect
+            body += f'<rect x="{x}" y="{y}" width="{lw}" height="{lh}" fill="#fff" fill-opacity="{sheen:.3f}"/>'
+        sh.add(f"{prefix}{name}", w, h, body)
+
+    edge("top", E, R, lines[0] and (0, 0, E, 1), rounded[0] and (0, 1, E, 1))
+    edge("right", R, E, lines[1] and (R - 1, 0, 1, E))
+    edge("bottom", E, R, lines[2] and (0, R - 1, E, 1))
+    edge("left", R, E, lines[3] and (0, 0, 1, E))
+    sh.add(f"{prefix}center", E, E, f'<rect width="{E}" height="{E}" {F}/>')
+
+
+def _plasma_margins(sh: _Sheet, prefix: str, top: int, bottom: int, left: int, right: int) -> None:
+    sh.hint(f"{prefix}hint-top-margin", 4, top)
+    sh.hint(f"{prefix}hint-bottom-margin", 4, bottom)
+    sh.hint(f"{prefix}hint-left-margin", left, 4)
+    sh.hint(f"{prefix}hint-right-margin", right, 4)
+
+
+def _plasma_shadow(sh: _Sheet, R: int, S: int, alpha: float) -> None:
+    """KWin shadow tiles for a rounded rect of radius R: a Gaussian falloff S px wide that starts at the
+    frame edge. Corner tiles reach R px under the frame and are clear there, because glass is see-through."""
+    E, M = _EDGE, S + R
+    sigma = S / 3
+
+    def stops(start: float) -> str:
+        out = []
+        if start > 0:
+            out += [(0.0, 0.0), (start, 0.0)]
+        n = 14
+        for k in range(n + 1):
+            d = S * k / n  # distance from the edge in px
+            out.append((start + (1 - start) * k / n, alpha * math.erfc(d / (math.sqrt(2) * sigma))))
+        out[-1] = (1.0, 0.0)
+        return "".join(f'<stop offset="{o:.5f}" stop-color="#000" stop-opacity="{a:.4f}"/>' for o, a in out)
+
+    for i, name in enumerate(_CORNERS):
+        cx, cy = _turn(i, M)(M, M)  # the frame's corner centre
+        gi = sh.gid()
+        sh.defs.append(
+            f'<radialGradient id="{gi}" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" fx="{cx}" fy="{cy}" r="{M}">'
+            f"{stops(R / M)}</radialGradient>"
+        )
+        sh.add(f"shadow-{name}", M, M, f'<rect width="{M}" height="{M}" fill="url(#{gi})"/>')
+    for name, (w, h, x1, y1, x2, y2) in {
+        "top": (E, S, 0, S, 0, 0),
+        "bottom": (E, S, 0, 0, 0, S),
+        "left": (S, E, S, 0, 0, 0),
+        "right": (S, E, 0, 0, S, 0),
+    }.items():
+        g = sh.gid()
+        sh.defs.append(
+            f'<linearGradient id="{g}" gradientUnits="userSpaceOnUse" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{stops(0)}</linearGradient>'
+        )
+        sh.add(f"shadow-{name}", w, h, f'<rect width="{w}" height="{h}" fill="url(#{g})"/>')
+    _plasma_margins(sh, "shadow-", S, S, S, S)
+
+
+def _plasma_surface(t: dict, R: int, alpha: float, shadow: tuple[int, float], margins: tuple[int, int, int, int], panel: bool = False) -> str:
+    g = t["glass"]
+    sh = _Sheet()
+    sh.hint("hint-stretch-borders", 4, 4)
+    _plasma_frame(sh, "", R, ("bg", alpha), line=g["hairline"], sheen=g["highlight"] if alpha < 1 else 0)
+    _plasma_frame(sh, "mask-", R, ("mask", 1))
+    _plasma_margins(sh, "", *margins)
+    _plasma_shadow(sh, R, *shadow)
+    if panel:
+        sp = t["space"]
+        sh.add("thick-center", 4, 4, '<rect width="4" height="4" fill="#000" fill-opacity="0"/>')
+        _plasma_margins(sh, "thick-", 4, 4, 6, 6)
+        # Floating gap: top bar keeps panelGap from the screen edge, the dock dockGap.
+        sh.add("floating-center", 4, 4, '<rect width="4" height="4" fill="#000" fill-opacity="0"/>')
+        _plasma_margins(sh, "floating-", sp["panelGap"], sp["dockGap"], sp["panelGap"], sp["panelGap"])
+    return sh.svg()
+
+
+def _plasma_tasks(t: dict) -> str:
+    """Dock task tiles (widgets/tasks): a soft rounded tile behind focused / hovered apps and a short
+    bar under every running app (accent for the focused one). The bar lives in the stretched bottom
+    edge, so it spans the tile minus its corners. Launchers that are not running draw nothing."""
+    R, E, B = 10, _EDGE, 3  # tile radius, edge length, bar thickness
+    states = {  # prefix: (tile tint (kind, alpha) or None, bar (kind, alpha) or None)
+        "normal": (None, ("text", 0.45)),
+        "focus": (("text", 0.10), ("accent", 1.0)),
+        "minimized": (None, ("text", 0.22)),
+        "attention": (("negative", 0.16), ("negative", 0.9)),
+        "progress": (("accent", 0.28), None),
+        "hover": (("text", 0.08), ("text", 0.45)),
+        "launcher-hover": (("text", 0.08), None),
+        "normal-hover": (("text", 0.08), ("text", 0.45)),
+        "focus-hover": (("text", 0.14), ("accent", 1.0)),
+        "minimized-hover": (("text", 0.08), ("text", 0.22)),
+        "attention-hover": (("negative", 0.22), ("negative", 0.9)),
+    }
+    clear = 'fill="#000" fill-opacity="0"'
+    sh = _Sheet()
+    sh.hint("hint-stretch-borders", 4, 4)
+    for prefix, (tint, bar) in states.items():
+        P = prefix + "-"
+        F = _paint(*tint) if tint else clear
+        for i, name in enumerate(_CORNERS):
+            f = _turn(i, R)
+            cx, cy = f(R, R)
+            body = f'<rect width="{R}" height="{R}" {clear}/>'
+            if tint:
+                body += f'<path d="{_arc(f, 0, R, R, R, 0)}L{_fmt(cx)} {_fmt(cy)}Z" {F}/>'
+            sh.add(P + name, R, R, body)
+        for name, (w, h) in {"top": (E, R), "bottom": (E, R), "left": (R, E), "right": (R, E), "center": (E, E)}.items():
+            body = f'<rect width="{w}" height="{h}" {F}/>'
+            if name == "bottom" and bar:
+                body += f'<rect y="{R - B - 2}" width="{w}" height="{B}" {_paint(*bar)}/>'
+            sh.add(P + name, w, h, body)
+    _plasma_margins(sh, "normal-", 4, 4, 4, 4)
+    return sh.svg()
+
+
+def _plasma_heading(t: dict) -> str:
+    """Popup header/footer band (widgets/plasmoidheading): reaches the popup edges, so its outer
+    corners use the popup radius. A faint tint and a hairline separate it from the content."""
+    R, line = t["radius"]["popup"], t["glass"]["hairline"]
+    sh = _Sheet()
+    sh.hint("hint-stretch-borders", 4, 4)
+    _plasma_frame(sh, "header-", R, ("text", 0.035), line=line * 0.8, rounded=(1, 1, 0, 0), lines=(0, 0, 1, 0))
+    _plasma_frame(sh, "footer-", R, ("text", 0.035), line=line * 0.8, rounded=(0, 0, 1, 1), lines=(1, 0, 0, 0))
+    _plasma_margins(sh, "", 6, 6, 6, 6)
+    return sh.svg()
+
+
+def gen_plasmastyle(t: dict, out: Path, version: str) -> None:
+    g, r, s = t["glass"], t["radius"], t["shadow"]
+    d = out / "plasma" / "desktoptheme" / PLASMA_STYLE_ID
+    write(
+        d / "metadata.json",
+        json.dumps(
+            {
+                "KPackageStructure": "Plasma/Theme",
+                "KPlugin": {
+                    "Authors": [{"Name": "Cove"}],
+                    "Description": "Glass panels, popups and tooltips that follow the colour scheme",
+                    "Id": PLASMA_STYLE_ID,
+                    "License": "CC-BY-SA-4.0",
+                    "Name": "Cove",
+                    "Version": version,
+                    "Website": "https://github.com/xnucade/cove",
+                },
+                "X-Plasma-API-Minimum-Version": "6.0",
+            },
+            indent=4,
+        )
+        + "\n",
+    )
+    # The blur effect gives the glass its depth; Plasma's contrast pass would grey it out.
+    write(
+        d / "plasmarc",
+        ini(
+            [
+                ("AdaptiveTransparency", {"enabled": "true"}),
+                ("BlurBehindEffect", {"enabled": "true"}),
+                ("ContrastEffect", {"enabled": "false"}),
+            ]
+        ),
+    )
+    panel = (r["panel"], (s["panel"]["size"], s["panel"]["alpha"]), (4, 4, 6, 6))
+    popup = (r["popup"], (s["popup"]["size"], s["popup"]["alpha"]), (6, 6, 6, 6))
+    tip = (r["tooltip"], (round(s["popup"]["size"] * 0.6), s["popup"]["alpha"] * 0.8), (6, 6, 8, 8))
+    variants = {  # folder -> opacity: translucent/ when blur is on, base without blur, solid/ opaque
+        "translucent/": lambda key: g[key],
+        "": lambda key: g["baseOpacity"],
+        "solid/": lambda key: 1.0,
+    }
+    for folder, op in variants.items():
+        R, sha, m = panel
+        write(d / f"{folder}widgets/panel-background.svg", _plasma_surface(t, R, op("panelOpacity"), sha, m, panel=True))
+        if folder == "solid/":
+            continue  # solid/ only exists for panels (opaque or with a maximised window)
+        R, sha, m = popup
+        write(d / f"{folder}dialogs/background.svg", _plasma_surface(t, R, op("popupOpacity"), sha, m))
+        R, sha, m = tip
+        write(d / f"{folder}widgets/tooltip.svg", _plasma_surface(t, R, op("tooltipOpacity"), sha, m))
+    write(d / "widgets/plasmoidheading.svg", _plasma_heading(t))
+    write(d / "widgets/tasks.svg", _plasma_tasks(t))
+
+
 # --------------------------------------------------------------------------- Konsole
 def gen_konsole(t: dict, out: Path) -> None:
     for mode in MODES:
@@ -661,18 +1005,24 @@ def gen_konsole(t: dict, out: Path) -> None:
                 (f"Color{i}Faint", {"Color": kde(faint)}),
                 (f"Color{i}Intense", {"Color": kde(intense)}),
             ]
-        groups.append(("General", {"Anchor": "0.5,0.5", "Blur": "false", "ColorRandomization": "false", "Description": SCHEME_TITLE[mode], "FillStyle": "Tile", "Opacity": "1", "Wallpaper": "", "WallpaperFlipType": "NoFlip", "WallpaperOpacity": "1"}))
+        # A touch of glass: the terminal is the one content surface allowed to blur, and only
+        # faintly, so text keeps its contrast.
+        opacity = "%.2f" % t["glass"]["terminalOpacity"]
+        groups.append(("General", {"Anchor": "0.5,0.5", "Blur": "true", "ColorRandomization": "false", "Description": SCHEME_TITLE[mode], "FillStyle": "Tile", "Opacity": opacity, "Wallpaper": "", "WallpaperFlipType": "NoFlip", "WallpaperOpacity": "1"}))
         write(out / "konsole" / f"{SCHEME_NAME[mode]}.colorscheme", ini(groups))
-    write(
-        out / "konsole" / "Cove.profile",
-        ini(
-            [
-                ("Appearance", {"ColorScheme": SCHEME_NAME["light"], "Font": qt_font(t["font"]["mono"])}),
-                ("General", {"Name": "Cove", "Parent": "FALLBACK/"}),
-                ("Scrolling", {"HistoryMode": "2"}),
-            ]
-        ),
-    )
+    # Two profiles; cove-terminal-theme makes the one matching light/dark mode the default.
+    for mode, (file, name) in {"light": ("Cove.profile", "Cove"), "dark": ("Cove Dark.profile", "Cove Dark")}.items():
+        write(
+            out / "konsole" / file,
+            ini(
+                [
+                    ("Appearance", {"ColorScheme": SCHEME_NAME[mode], "Font": qt_font(t["font"]["mono"])}),
+                    ("General", {"Name": name, "Parent": "FALLBACK/", "TerminalMargin": str(t["space"]["terminalMargin"]), "TerminalCenter": "false"}),
+                    ("Scrolling", {"HistoryMode": "2", "ScrollBarPosition": "1"}),
+                    ("Cursor Options", {"CursorShape": "1"}),
+                ]
+            ),
+        )
 
 
 # --------------------------------------------------------------------------- QML tokens
@@ -1414,6 +1764,7 @@ def main() -> int:
     gen_branding(t, out, skip)
     gen_plasma(t, out)
     gen_aurorae(t, out, version)
+    gen_plasmastyle(t, out, version)
     gen_konsole(t, out)
     gen_qml(t, out)
     gen_calamares(t, out)

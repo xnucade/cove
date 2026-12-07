@@ -50,13 +50,21 @@ RefractionRGBFringing=1
 
 # One corner radius for every window, drawn as a squircle, with a hairline outline taken from
 # the window's own palette (so it adapts to light and dark). Square when maximised or tiled.
+# The effect also draws the window shadow, so shadow and outline follow the same curve (the
+# Aurorae decoration draws neither).
 [Round-Corners]
 Size=@radius.window@
 InactiveCornerRadius=@radius.window@
 UseSquircleShape=true
 Squircleness=0.6
 AnimationDuration=@motion.cornerMorph@
-UseNativeDecorationShadows=true
+UseNativeDecorationShadows=false
+ShadowSize=@shadow.windowEffect.size@
+InactiveShadowSize=@shadow.windowEffect.inactiveSize@
+ShadowColor=0,0,0
+InactiveShadowColor=0,0,0
+ActiveShadowAlpha=@shadow.windowEffect.activeAlpha@
+InactiveShadowAlpha=@shadow.windowEffect.inactiveAlpha@
 OutlineThickness=1
 InactiveOutlineThickness=1
 ActiveOutlineUseCustom=false

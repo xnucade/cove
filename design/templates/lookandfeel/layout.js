@@ -1,4 +1,4 @@
-// Cove default desktop: a slim top bar and a floating dock. Plasma runs this once, for a new
+// Cove default desktop: a slim floating top bar and a floating dock. Plasma runs this once, for a new
 // user, from the active Look and Feel package. Generated sizes come from design/tokens.json.
 // Properties added in later Plasma releases are set inside try{} so an older shell still loads.
 
@@ -21,13 +21,26 @@ for (var i = 0; i < all.length; i++) {
 var bar = new Panel;
 bar.location = "top";
 bar.height = Math.round(gridUnit * @space.topBarHeight@ / 18);
-trySet(bar, "floating", false);
+// Floating, so the bar is a rounded glass strip and its menus open as floating cards. It settles
+// against the screen edge (and turns opaque) while a window is maximised.
+trySet(bar, "floating", true);
 trySet(bar, "opacity", "adaptive");
 
 var launcher = bar.addWidget("org.kde.plasma.kickoff");
 launcher.currentConfigGroup = ["General"];
 launcher.writeConfig("icon", "cove-logo-symbolic");
-launcher.writeConfig("favoritesPortedToKAstats", true);
+// Seeded once into the activity database (that is what favoritesPortedToKAstats=false asks for);
+// entries for apps that are missing are skipped by the launcher.
+launcher.writeConfig("favorites", [
+    "preferred://browser",
+    "org.kde.dolphin.desktop",
+    "org.kde.konsole.desktop",
+    "org.kde.discover.desktop",
+    "org.kde.kate.desktop",
+    "org.cove.appearance.desktop",
+    "systemsettings.desktop"
+]);
+launcher.writeConfig("favoritesPortedToKAstats", false);
 
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");

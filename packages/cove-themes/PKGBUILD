@@ -27,6 +27,10 @@ package() {
         install -Dm644 "${gen}/aurorae/${t}"/* -t "${share}/aurorae/themes/${t}/"
     done
 
+    # Plasma Style: glass panels, popups, tooltips and dock tiles (one style for light and dark).
+    install -d "${share}/plasma/desktoptheme"
+    cp -r "${gen}/plasma/desktoptheme/cove" "${share}/plasma/desktoptheme/"
+
     install -d "${share}/plasma/look-and-feel"
     cp -r "${gen}"/lookandfeel/org.cove.desktop* "${share}/plasma/look-and-feel/"
 

@@ -14,6 +14,14 @@ nano
 less
 man-db
 arch-install-scripts
+# ---- Graphics -------------------------------------------------------------
+# NVIDIA RTX 20-series and newer get hardware OpenGL only through NVK (Mesa runs GL on
+# top of Vulkan via zink). Without vulkan-nouveau KWin falls back to llvmpipe: no blur, no
+# animations, and a laggy desktop. Installed systems with nvidia-open use NVIDIA's own stack.
+mesa
+vulkan-nouveau
+vulkan-radeon
+vulkan-intel
 # ---- Filesystems / disks (installer needs these from M2) ----------------
 btrfs-progs
 dosfstools
