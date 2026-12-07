@@ -65,6 +65,26 @@ done
 for name in "${order[@]}"; do
     cp -a "$ROOT/packages/$name" "$BUILD/pkgsrc/$name"
 done
+# A package may list download locations for a source file in a "mirrors" file ("<file> <url>"
+# per line, tried in order, upstream first). The first that answers is saved next to the
+# PKGBUILD, where makepkg uses it instead of downloading and still checks its sha256. This keeps
+# one host being down (e.g. codeberg.org for Calamares) from failing the whole build.
+for name in "${order[@]}"; do
+    mirrors="$BUILD/pkgsrc/$name/mirrors"
+    [[ -f $mirrors ]] || continue
+    while read -r file url; do
+        [[ -z $file || $file == \#* ]] && continue
+        dest="$BUILD/pkgsrc/$name/$file"
+        [[ -s $dest ]] && continue
+        if curl -fsSL --retry 2 --connect-timeout 20 -o "$dest.part" "$url"; then
+            mv "$dest.part" "$dest"
+            log "  $name: $file from $url"
+        else
+            rm -f "$dest.part"
+            log "  $name: $file not available from $url"
+        fi
+    done < "$mirrors"
+done
 chown -R builder: "$BUILD/pkgsrc" "$REPO"
 export COVE_GENERATED="$BUILD/generated"
 for name in "${order[@]}"; do

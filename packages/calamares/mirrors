@@ -1,0 +1,3 @@
+# <source file> <url>, tried in order by scripts/build.sh; makepkg still checks the sha256.
+calamares-3.4.2.tar.gz https://codeberg.org/Calamares/calamares/releases/download/v3.4.2/calamares-3.4.2.tar.gz
+calamares-3.4.2.tar.gz https://distfiles.gentoo.org/distfiles/5d/calamares-3.4.2.tar.gz
