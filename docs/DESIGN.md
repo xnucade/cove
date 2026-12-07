@@ -49,12 +49,25 @@ image on their own.
 
 ## Desktop
 
-- **Top bar** (`space.topBarHeight`): Cove menu (logo) · app menu · … · status icons · clock.
-  Floating: a rounded glass strip `space.panelGap` from the screen edge, so its menus open as
-  floating cards. It settles against the edge and turns opaque while a window is maximised.
-- **Dock** (`space.dockHeight`): floating `space.dockGap` above the edge, centred, only as wide
-  as its icons, dodges windows, trash at the end. Focused app: a soft rounded tile and an accent
-  bar; other running apps: a grey bar. Live session adds "Install Cove" first.
+- **Top bar** (`space.topBarHeight`): Cove menu (logo) · app menu · … · Now Playing · status
+  icons · clock. Floating: a rounded glass strip `space.panelGap` from the screen edge, so its
+  menus open as floating cards. It settles against the edge while a window is maximised and
+  stays glass (it is always Plasma's "translucent" panel).
+- **Now Playing** (`capsule.*`, `apps/plasmoids/org.cove.nowplaying`): while anything plays, a
+  pill in the top bar with a hairline outline, the round cover, the title and three small level
+  bars, washed from the left with the cover's main colour (clamped so dark or pale covers still
+  glow). It folds away when nothing plays. Click opens a card: big cover (click to raise the
+  player), title, artist — album, a seek bar with a thumb that grows under the pointer, elapsed
+  and remaining time, and previous / play-pause / next, all over a wash of the cover colour.
+  Middle-click play-pauses. It replaces the status area's media icon (the tray is told it has
+  already seen that item, so it isn't added back).
+- **Dock** (`space.dockHeight`, `dock.*`): a denser glass slab than the top bar — more tint, a
+  brighter hairline and a deeper shadow (`radius.dock`) — floating `space.dockGap` above the
+  edge, centred, only as wide as its icons, dodging windows. App grid first, then a hairline
+  divider, the apps, and the trash last. Running apps get a short pill under the icon; the
+  focused one's is longer and accent-coloured and sits on a soft rounded tile inset from the
+  cell (`dock.tile*`, `dock.pill*`). Hover shows the same tile. Live session adds "Install
+  Cove" first.
 - **Launcher**: favourites seeded with browser, Files, Terminal, Discover, Kate, Appearance and
   System Settings.
 - **Windows**: close / minimise / maximise on the **left**, as rounded-square "pebble" buttons
@@ -101,7 +114,8 @@ image on their own.
   `popupOpacity` / `tooltipOpacity`; `baseOpacity` where blur is off; panels go fully opaque
   next to a maximised window. Every colour comes from the active colour scheme, so one style
   serves light and dark. Popup headers and footers reach the rounded corners; dock tiles are
-  drawn by the same style.
+  drawn by the same style. Plasma's "opaque" panel background (`solid/`) is the dock's slab:
+  only the dock is set to opaque.
 - **Corners** (`radius.window`): KDE Rounded Corners rounds all four window corners with a
   squircle and a hairline outline from the palette, and draws the window shadow too, so
   outline and shadow follow one curve (the Aurorae decoration draws neither). Maximised and

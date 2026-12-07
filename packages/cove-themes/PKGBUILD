@@ -12,7 +12,7 @@ arch=('any')
 url="${COVE_HOME_URL}"
 license=('CC-BY-SA-4.0')
 depends=('plasma-workspace' 'aurorae' 'breeze' 'breeze-icons' 'sddm' 'plymouth'
-         'inter-font' 'ttf-jetbrains-mono' 'cove-branding' 'cove-wallpapers')
+         'inter-font' 'ttf-jetbrains-mono' 'cove-branding' 'cove-wallpapers' 'cove-widgets')
 makedepends=('grub' 'fontconfig' 'inter-font' 'ttf-jetbrains-mono')
 install=cove-themes.install
 

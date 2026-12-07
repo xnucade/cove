@@ -848,11 +848,22 @@ def _plasma_shadow(sh: _Sheet, R: int, S: int, alpha: float) -> None:
     _plasma_margins(sh, "shadow-", S, S, S, S)
 
 
-def _plasma_surface(t: dict, R: int, alpha: float, shadow: tuple[int, float], margins: tuple[int, int, int, int], panel: bool = False) -> str:
+def _plasma_surface(
+    t: dict,
+    R: int,
+    alpha: float,
+    shadow: tuple[int, float],
+    margins: tuple[int, int, int, int],
+    panel: bool = False,
+    line: float | None = None,
+    sheen: float | None = None,
+) -> str:
     g = t["glass"]
+    line = g["hairline"] if line is None else line
+    sheen = (g["highlight"] if alpha < 1 else 0) if sheen is None else sheen
     sh = _Sheet()
     sh.hint("hint-stretch-borders", 4, 4)
-    _plasma_frame(sh, "", R, ("bg", alpha), line=g["hairline"], sheen=g["highlight"] if alpha < 1 else 0)
+    _plasma_frame(sh, "", R, ("bg", alpha), line=line, sheen=sheen)
     _plasma_frame(sh, "mask-", R, ("mask", 1))
     _plasma_margins(sh, "", *margins)
     _plasma_shadow(sh, R, *shadow)
@@ -867,42 +878,71 @@ def _plasma_surface(t: dict, R: int, alpha: float, shadow: tuple[int, float], ma
 
 
 def _plasma_tasks(t: dict) -> str:
-    """Dock task tiles (widgets/tasks): a soft rounded tile behind focused / hovered apps and a short
-    bar under every running app (accent for the focused one). The bar lives in the stretched bottom
-    edge, so it spans the tile minus its corners. Launchers that are not running draw nothing."""
-    R, E, B = 10, _EDGE, 3  # tile radius, edge length, bar thickness
-    states = {  # prefix: (tile tint (kind, alpha) or None, bar (kind, alpha) or None)
-        "normal": (None, ("text", 0.45)),
-        "focus": (("text", 0.10), ("accent", 1.0)),
-        "minimized": (None, ("text", 0.22)),
-        "attention": (("negative", 0.16), ("negative", 0.9)),
-        "progress": (("accent", 0.28), None),
-        "hover": (("text", 0.08), ("text", 0.45)),
-        "launcher-hover": (("text", 0.08), None),
-        "normal-hover": (("text", 0.08), ("text", 0.45)),
-        "focus-hover": (("text", 0.14), ("accent", 1.0)),
-        "minimized-hover": (("text", 0.08), ("text", 0.22)),
-        "attention-hover": (("negative", 0.22), ("negative", 0.9)),
+    """Dock task tiles (widgets/tasks). Running apps get a short pill under the icon, an accent one
+    for the focused app; hovered and focused apps sit on a soft rounded tile inset from the cell.
+    Launchers that are not running draw nothing until hovered.
+
+    The pill's ends live in the bottom corners and its middle in the stretched bottom edge, so it
+    keeps round ends at any width. The side borders are wider than the tile's corner so the pill
+    stays short; the focused app's narrower borders make its pill longer. Every piece carries a
+    clear rect of its full size because KSvg sizes pieces from their bounding box."""
+    dk = t["dock"]
+    P, R, B = dk["tileInset"], dk["tileRadius"], dk["pill"]  # inset, tile radius, pill thickness
+    T = Bh = P + R  # top / bottom border height
+    lift = 2  # gap between the pill and the tile's bottom edge
+    y0 = Bh - P - lift - B  # pill top inside the bottom border
+    states = {  # prefix: (tile (kind, alpha) or None, pill (kind, alpha) or None, side border width)
+        "normal": (None, ("text", 0.55), dk["pillSide"]),
+        "focus": (("text", 0.10), ("accent", 1.0), dk["pillSideFocus"]),
+        "minimized": (None, ("text", 0.28), dk["pillSide"]),
+        "attention": (("negative", 0.16), ("negative", 0.9), dk["pillSideFocus"]),
+        "progress": (("accent", 0.24), None, dk["pillSide"]),
+        "hover": (("text", 0.08), ("text", 0.55), dk["pillSide"]),
+        "launcher-hover": (("text", 0.08), None, dk["pillSide"]),
+        "normal-hover": (("text", 0.08), ("text", 0.55), dk["pillSide"]),
+        "focus-hover": (("text", 0.14), ("accent", 1.0), dk["pillSideFocus"]),
+        "minimized-hover": (("text", 0.08), ("text", 0.28), dk["pillSide"]),
+        "attention-hover": (("negative", 0.22), ("negative", 0.9), dk["pillSideFocus"]),
     }
+    f = _fmt
     clear = 'fill="#000" fill-opacity="0"'
+    E = _EDGE
     sh = _Sheet()
     sh.hint("hint-stretch-borders", 4, 4)
-    for prefix, (tint, bar) in states.items():
-        P = prefix + "-"
-        F = _paint(*tint) if tint else clear
-        for i, name in enumerate(_CORNERS):
-            f = _turn(i, R)
-            cx, cy = f(R, R)
-            body = f'<rect width="{R}" height="{R}" {clear}/>'
-            if tint:
-                body += f'<path d="{_arc(f, 0, R, R, R, 0)}L{_fmt(cx)} {_fmt(cy)}Z" {F}/>'
-            sh.add(P + name, R, R, body)
-        for name, (w, h) in {"top": (E, R), "bottom": (E, R), "left": (R, E), "right": (R, E), "center": (E, E)}.items():
-            body = f'<rect width="{w}" height="{h}" {F}/>'
-            if name == "bottom" and bar:
-                body += f'<rect y="{R - B - 2}" width="{w}" height="{B}" {_paint(*bar)}/>'
-            sh.add(P + name, w, h, body)
-    _plasma_margins(sh, "normal-", 4, 4, 4, 4)
+    for prefix, (tint, pill, L) in states.items():
+        L = max(L, P + R)
+        F = _paint(*tint) if tint else None
+        Q = _paint(*pill) if pill else None
+        r = B / 2
+
+        def piece(name: str, w: float, h: float, tile: str = "", cap: str = "") -> None:
+            body = f'<rect width="{f(w)}" height="{f(h)}" {clear}/>'
+            if F and tile:
+                body += f'<path d="{tile}" {F}/>'
+            if Q and cap:
+                body += f'<path d="{cap}" {Q}/>'
+            sh.add(prefix + "-" + name, w, h, body)
+
+        # Corners: the tile's rounded corner, then a flat run out to the side border's inner edge.
+        piece("topleft", L, T, f"M{f(P)} {f(T)}L{f(P)} {f(P + R)}A{R} {R} 0 0 1 {f(P + R)} {f(P)}L{f(L)} {f(P)}L{f(L)} {f(T)}Z")
+        piece("topright", L, T, f"M0 {f(P)}L{f(L - P - R)} {f(P)}A{R} {R} 0 0 1 {f(L - P)} {f(P + R)}L{f(L - P)} {f(T)}L0 {f(T)}Z")
+        piece(
+            "bottomleft", L, Bh,
+            f"M{f(P)} 0L{f(P)} {f(Bh - P - R)}A{R} {R} 0 0 0 {f(P + R)} {f(Bh - P)}L{f(L)} {f(Bh - P)}L{f(L)} 0Z",
+            f"M{f(L)} {f(y0)}A{f(r)} {f(r)} 0 0 0 {f(L)} {f(y0 + B)}Z",
+        )
+        piece(
+            "bottomright", L, Bh,
+            f"M0 0L{f(L - P)} 0L{f(L - P)} {f(Bh - P - R)}A{R} {R} 0 0 1 {f(L - P - R)} {f(Bh - P)}L0 {f(Bh - P)}Z",
+            f"M0 {f(y0)}A{f(r)} {f(r)} 0 0 1 0 {f(y0 + B)}Z",
+        )
+        piece("top", E, T, f"M0 {f(P)}H{E}V{f(T)}H0Z")
+        piece("bottom", E, Bh, f"M0 0H{E}V{f(Bh - P)}H0Z", f"M0 {f(y0)}H{E}V{f(y0 + B)}H0Z")
+        piece("left", L, E, f"M{f(P)} 0H{f(L)}V{E}H{f(P)}Z")
+        piece("right", L, E, f"M0 0H{f(L - P)}V{E}H0Z")
+        piece("center", E, E, f"M0 0H{E}V{E}H0Z")
+        # The icon keeps clear of the pill; the side margins are the real gap, not the border width.
+        _plasma_margins(sh, prefix + "-", P + 2, Bh - y0 + 1, P + 2, P + 2)
     return sh.svg()
 
 
@@ -968,22 +1008,31 @@ def gen_plasmastyle(t: dict, out: Path, version: str) -> None:
     panel = (r["panel"], (s["panel"]["size"], s["panel"]["alpha"]), (4, 4, 6, 6))
     popup = (r["popup"], (s["popup"]["size"], s["popup"]["alpha"]), (6, 6, 6, 6))
     tip = (r["tooltip"], (round(s["popup"]["size"] * 0.6), s["popup"]["alpha"] * 0.8), (6, 6, 8, 8))
-    variants = {  # folder -> opacity: translucent/ when blur is on, base without blur, solid/ opaque
+    variants = {  # folder -> opacity: translucent/ when blur is on, base without blur
         "translucent/": lambda key: g[key],
         "": lambda key: g["baseOpacity"],
-        "solid/": lambda key: 1.0,
     }
+    # solid/ is Plasma's "opaque" panel background. Only the dock is set to opaque (the top bar is
+    # always translucent), so solid/ is the dock's own look: a denser glass slab, not a flat fill.
+    dk = t["dock"]
+    write(
+        d / "solid/widgets/panel-background.svg",
+        _plasma_surface(
+            t, r["dock"], dk["opacity"], (dk["shadowSize"], dk["shadowAlpha"]),
+            (6, 6, dk["padding"], dk["padding"]), panel=True, line=dk["hairline"], sheen=dk["highlight"],
+        ),
+    )
     for folder, op in variants.items():
         R, sha, m = panel
         write(d / f"{folder}widgets/panel-background.svg", _plasma_surface(t, R, op("panelOpacity"), sha, m, panel=True))
-        if folder == "solid/":
-            continue  # solid/ only exists for panels (opaque or with a maximised window)
         R, sha, m = popup
         write(d / f"{folder}dialogs/background.svg", _plasma_surface(t, R, op("popupOpacity"), sha, m))
         R, sha, m = tip
         write(d / f"{folder}widgets/tooltip.svg", _plasma_surface(t, R, op("tooltipOpacity"), sha, m))
     write(d / "widgets/plasmoidheading.svg", _plasma_heading(t))
+    # The dock is the only panel that shows task tiles, and an opaque panel looks under solid/.
     write(d / "widgets/tasks.svg", _plasma_tasks(t))
+    write(d / "solid/widgets/tasks.svg", _plasma_tasks(t))
     write(d / "widgets/menubaritem.svg", _plasma_menubaritem(t))
 
 
@@ -1080,6 +1129,8 @@ def gen_qml(t: dict, out: Path) -> None:
         "accents": t["accents"]["list"],
         "glass": {k: v for k, v in t["glass"].items() if not k.startswith("$")},
         "theme": t["theme"],
+        "dock": {k: v for k, v in t["dock"].items() if not k.startswith("$")},
+        "capsule": {k: v for k, v in t["capsule"].items() if not k.startswith("$")},
     }
     body = ["// Generated by design/generate.py from design/tokens.json. Do not edit.", ".pragma library", ""]
     for k, v in data.items():

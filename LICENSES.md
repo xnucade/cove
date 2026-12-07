@@ -17,6 +17,7 @@ redistribution. Update this file whenever an asset is added.
 | Installer configuration, branding, scripts, live welcome | `installer/` | MIT (code), CC BY-SA 4.0 (artwork) |
 | System defaults, About This Computer, snapshot restore, effects guard, terminal theme sync | `packages/cove-settings/` | MIT |
 | Appearance app | `apps/cove-appearance/` | MIT |
+| Panel widgets: Now Playing capsule, dock divider | `apps/plasmoids/` (`cove-widgets`) | MIT |
 | Cove application style (patch to Breeze's widget style; built from the KDE release tarball) | `packages/cove-style/` | GPL-2.0-or-later |
 
 The GRUB theme's bitmap fonts are converted at build time from Inter and JetBrains Mono

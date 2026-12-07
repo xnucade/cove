@@ -2,6 +2,26 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Top-bar media capsule and dock slab, after LunariaOS (M3+)
+The user pointed at LunariaOS's activity bar and dock as the target. Plasma's own media item is
+an icon in the status area with a stock popup, and it can't show the title or take the cover's
+colour, so Cove ships its own pure-QML widget (`org.cove.nowplaying`, package `cove-widgets`)
+on Plasma's private MPRIS model, the same one the stock item uses. The tray's media item is
+switched off in the default layout so there is one control, not two. *Risk:* the MPRIS model is
+a private Plasma import; a Plasma update can rename it. The widget then fails to load and the
+user can re-enable the stock item.
+
+The dock needed to read as one solid object while the top bar stays light glass. Panels have no
+per-panel style, but they do have an "opaque" background (`solid/` in a Plasma Style) chosen
+per panel, so the dock is set to opaque and `solid/` is drawn as the dock's slab; the top bar is
+always "translucent". The side effect: `solid/` would also be what a user gets for any other
+panel they set to opaque, which is acceptable. An opaque panel's applets read `solid/` too, so
+the task tiles are written there as well.
+
+Task tiles can't place a fixed-size dot (KSvg stretches edges), so the indicator is a pill
+whose round ends live in the bottom corners and whose middle stretches; wide side borders keep
+it short, and narrower ones make the focused app's pill longer.
+
 ## Our own application style for menus: patched Breeze (M3+)
 Breeze draws menus as square-topped boxes glued to the top bar, empty checkboxes on unchecked
 items, an outlined highlight and full-width separators, and none of that is configurable. The
