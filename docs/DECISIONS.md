@@ -2,6 +2,29 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Visual pass: four AUR add-ons, vendored (M3+)
+Better Blur DX, KDE Rounded Corners, Geometry Change and Bibata cursors are vendored from the
+AUR into `packages/` (approved). The three KWin effects are compiled against the exact KWin in
+the snapshot, so **they must be rebuilt whenever `kwin` changes** — the ISO build does this
+automatically because it builds every package from source. On an installed system a KWin
+update before Cove's repo exists could leave them unloadable; `cove-effects-guard` falls back
+to the stock blur, and corners/geometry simply stop applying (no breakage).
+
+## Better Blur DX over stock blur or Kvantum (M3+)
+Stock KWin blur can't blur arbitrary windows or add refraction; Kvantum would replace Breeze
+and fight Plasma's own styling. Better Blur DX 2.6 supports Plasma 6.8 (its README is out of
+date). Apps keep a tuned Breeze (no scrollbar arrows, centred tabs, minimal drag, translucent
+menus).
+
+## Papirus icons (M3+)
+Arch-repo package, complete coverage, light and dark variants that switch with the Global
+Theme, and a blue default folder colour that already matches Cove's accent.
+
+## Appearance app instead of more System Settings pages (M3+)
+A single Kirigami page in our own code (`apps/cove-appearance`), so the settings people
+actually change are in one place with previews. It writes the same keys System Settings does,
+so the two never disagree.
+
 ## Rollback: snapshot boot + "Restore This Snapshot" prompt (M2)
 Btrfs layout `@`, `@home`, `@cache`, `@log`, `@snapshots`. snapper (number cleanup, 12 + 6
 important) with snap-pac pre/post snapshots around every pacman transaction; grub-btrfs adds

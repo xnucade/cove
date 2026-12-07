@@ -15,7 +15,7 @@ Window {
 
     Image {
         anchors.fill: parent
-        source: "file:///usr/share/wallpapers/" + T.defaultWallpaper + "/contents/images/3840x2160.jpg"
+        source: "file:///usr/share/wallpapers/" + T.defaultWallpaper + "/contents/images/" + T.wallpaperImage
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
     }

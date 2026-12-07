@@ -7,5 +7,5 @@ DisableWhileTyping=true
 ClickMethod=2
 
 [Mouse]
-cursorTheme=breeze_cursors
-cursorSize=24
+cursorTheme=@theme.cursor@
+cursorSize=@theme.cursorSize@

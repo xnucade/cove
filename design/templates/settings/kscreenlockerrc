@@ -1,0 +1,11 @@
+# Cove lock screen: the same wallpaper as the desktop and login screen, with the clock always shown.
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/%%WALLPAPER%%/
+PreviewImage=file:///usr/share/wallpapers/%%WALLPAPER%%/
+
+[Greeter][LnF][General]
+alwaysShowClock=true
+showMediaControls=true

@@ -19,9 +19,10 @@ turns it into everything Cove ships:
 | `plymouth/cove` | boot splash |
 | `grub/cove` | boot menu (shown when Shift/Esc is held) |
 | `konsole/` | terminal colours + Cove profile |
-| `qml/CoveTokens.js` | every QML surface Cove writes (installer, welcome, About) |
+| `qml/CoveTokens.js` | every QML surface Cove writes (installer, welcome, About, Appearance) |
+| `settings/` | `/etc/xdg` defaults: KWin effects + glass, cursors, Breeze tuning, lock screen, SDDM |
 | `calamares/stylesheet.qss` | installer widgets |
-| `wallpapers/<Id>` | five procedural wallpapers with dark variants |
+| `wallpapers/<Id>` | five procedural 5120×2880 wallpapers with dark variants |
 | `sounds/cove` | quiet procedural sound theme |
 | `branding/` | logo (SVG, PNG sizes, symbolic) |
 
@@ -56,6 +57,33 @@ image on their own.
 - **Search**: Meta+Space opens KRunner as a floating box in the centre (Alt+Space still works).
 - **Touchpads**: tap to click and natural scrolling by default.
 - **Fonts**: Inter for the UI, JetBrains Mono for code.
+- **Icons and cursor**: Papirus (light) / Papirus-Dark, following the Global Theme; Bibata
+  Modern Classic cursor (`theme.*` tokens).
+
+## Glass, corners and motion
+
+- **Glass** (`glass.*`): Better Blur DX replaces KWin's blur. Panels, the dock, menus and
+  popups get a frosted blur with a little noise and extra saturation, plus a soft concave
+  "liquid" refraction at the edges. Menus are 80 % opaque (`breezerc`) so the glass shows.
+- **Corners** (`radius.window`): KDE Rounded Corners rounds all four window corners with a
+  squircle and a hairline outline from the palette; maximised and full-screen windows are
+  square.
+- **Motion** (`motion.*`): animation speed 0.85×; Geometry Change animates maximise, tiling
+  and resizes; Magic Lamp for minimise; windows dim behind authentication dialogs. Wobbly
+  windows stay off.
+- **Fallback**: compiled effects only load into the KWin they were built for. If Better Blur
+  DX fails to load after a KWin update, `cove-effects-guard` turns the stock blur on for that
+  session so the desktop never loses its glass (logged in the journal).
+
+## Appearance app
+
+`cove-appearance` ("Appearance" in the dock and System Settings' app list) is one page for the
+look of the whole desktop: Light / Dark / Automatic, accent colour (nine tokenised accents
+that all pass 4.5:1 with white text, or "Match wallpaper"), wallpaper, dock size / position /
+auto-hide, window corner radius and button side, glass strength and liquid edges, and motion
+speed (Off / Quick / Balanced / Relaxed). Every change applies live through KConfig, KWin and
+Plasma shell D-Bus; "Restore Cove Defaults" puts the token values back. System Settings stays
+available for everything else.
 
 ## Boot and login
 

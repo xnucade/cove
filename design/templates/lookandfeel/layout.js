@@ -58,6 +58,7 @@ var apps = [
     "org.kde.discover.desktop",
     "org.kde.konsole.desktop",
     "org.kde.elisa.desktop",
+    "org.cove.appearance.desktop",
     "systemsettings.desktop"
 ];
 var launchers = [];

@@ -30,7 +30,7 @@ export SOURCE_DATE_EPOCH
 if in_container; then
     log "Pinning builder to Arch snapshot ${ARCH_SNAPSHOT}"
     echo "Server = ${MIRROR}" > /etc/pacman.d/mirrorlist
-    pacman -Syyuu --noconfirm --needed archiso grub base-devel >/dev/null
+    pacman -Syyuu --noconfirm --needed archiso grub base-devel python python-pillow python-numpy >/dev/null
 
     # Rootless containers can't mount devtmpfs, which pacstrap uses for the chroot's /dev.
     # Bind-mount the container's /dev instead (what pacstrap's own unshare mode does).

@@ -5,13 +5,14 @@ widgetStyle=Breeze
 ColorScheme=%%SCHEME%%
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=%%ICONS%%
 
 [plasmarc][Theme]
 name=default
 
 [kcminputrc][Mouse]
-cursorTheme=breeze_cursors
+cursorTheme=@theme.cursor@
+cursorSize=@theme.cursorSize@
 
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.kwin.aurorae

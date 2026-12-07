@@ -91,6 +91,13 @@ pciutils
 aurorae
 plymouth
 kdialog
+papirus-icon-theme
+# Built from the AUR into the Cove repo (approved): glass blur, rounded corners, motion, cursor.
+# The two compiled KWin effects must be rebuilt whenever kwin changes version.
+kwin-effects-better-blur-dx
+kwin-effect-rounded-corners
+kwin-effects-geometry-change
+bibata-cursor-theme-bin
 # ---- Installer (live only; removed from the installed system) -----------
 calamares
 ckbcomp
@@ -99,4 +106,5 @@ cove-branding
 cove-wallpapers
 cove-themes
 cove-settings
+cove-appearance
 cove-installer

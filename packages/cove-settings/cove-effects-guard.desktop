@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Cove effects check
+Comment=Falls back to the standard blur if Cove's blur effect could not load
+Exec=/usr/lib/cove/cove-effects-guard
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=2

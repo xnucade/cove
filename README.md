@@ -5,7 +5,9 @@ built with `archiso`. x86_64, UEFI only.
 
 > **Status: milestones 2–3 (installer + look), ready for VM testing.** The ISO boots to a
 > themed Plasma live session with **Try Cove / Install Cove**; the installer sets up Btrfs with
-> snapshots and boot-menu rollback. The Setup Assistant (M4) and hardware polish (M5) come next.
+> snapshots and boot-menu rollback. The desktop has frosted "liquid" glass, rounded windows,
+> geometry animations and an **Appearance** app for accent, wallpaper, dock, glass and motion.
+> The Setup Assistant (M4) and hardware polish (M5) come next.
 > The earlier Fedora Atomic prototype lives on the `fedora-atomic` branch.
 
 ## Repo layout
@@ -16,10 +18,13 @@ profile/                  archiso profile: packages, airootfs, GRUB menus
 packages/                 PKGBUILDs for everything Cove owns -> local pacman repo
   cove-branding/          os-release, lsb-release, logo (+ pacman hook that re-applies them)
   cove-themes/            colours, window style, Global Themes, login, boot splash, boot menu
-  cove-wallpapers/        five wallpapers, light + dark
-  cove-settings/          /etc/xdg defaults, zram, About This Computer, snapshot restore
+  cove-wallpapers/        five 5K wallpapers, light + dark
+  cove-settings/          /etc/xdg defaults, effects guard, zram, About This Computer, snapshot restore
+  cove-appearance/        builds apps/cove-appearance
   cove-installer/         Calamares config + branding, live welcome (live only)
   calamares/ ckbcomp/     vendored from the AUR (BUILD_ORDER builds them first)
+  kwin-effect*/ bibata-*  vendored AUR add-ons: blur, corners, geometry animation, cursors
+apps/cove-appearance/     Appearance app (Qt 6 / Kirigami)
 design/tokens.json        every colour, font, size, timing (single source of truth)
 design/generate.py        tokens -> every themed asset (see docs/DESIGN.md)
 design/templates/         QML/JS/ini templates with @token@ placeholders
