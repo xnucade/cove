@@ -53,12 +53,23 @@ image on their own.
   icons · clock. Floating: a rounded glass strip `space.panelGap` from the screen edge, so its
   menus open as floating cards. It settles against the edge while a window is maximised and
   stays glass (it is always Plasma's "translucent" panel).
-- **Status area**: kept calm. Only sound, network and battery sit in the bar (plus the camera
-  and microphone indicators while in use, and notifications while there are any). Clipboard,
-  Bluetooth, brightness, disks, displays, keyboard layout, printers and KDE Connect live one
-  click away under a thin chevron, in the glass "Status and Notifications" card. A little
-  space separates the icons from the clock (`ddd d MMM` beside the time). An open item is
-  marked by the same soft tile as hover, not an underline.
+- **Status area**: kept calm. Cove's status menu (`status.*`, `apps/plasmoids/org.cove.status`)
+  shows network, sound and battery as one group of 16 px icons sharing one hover tile; the tray
+  beside it keeps only the camera and microphone indicators while in use and notifications while
+  there are any. Clipboard, disks, keyboard layout, printers and KDE Connect live one click away
+  under a thin chevron, in the glass "Status and Notifications" card. A little space separates
+  the icons from the clock (`ddd d MMM` beside the time). An open item is marked by the same soft
+  tile as hover, not an underline.
+- **Status menu** (`status.*`): one card, sized exactly to its content (no fixed popup size).
+  Quick-toggle tiles in two columns: Wi-Fi (or Network on machines without Wi-Fi), Bluetooth,
+  Do Not Disturb and Dark Mode; a tile is a rounded card with an accent circle when on, and an
+  arrow for its details. Below: brightness (one slider per display that supports it) and volume
+  as knobless, filled bars whose icon end mutes; power-mode pills when the power profiles
+  daemon offers more than one; the battery with time left on laptops; a settings button. Pages
+  slide in place of the main view: Wi-Fi networks (with the password asked inline, under the
+  network) and sound output. Middle-click on the icons mutes; scrolling changes the volume. Dark
+  Mode switches the same way Cove Appearance does (Cove's light/dark global themes, a custom
+  accent kept).
 - **Now Playing** (`capsule.*`, `apps/plasmoids/org.cove.nowplaying`): while anything plays, a
   pill in the top bar with a hairline outline, the round cover, the title and three small level
   bars, washed from the left with the cover's main colour (clamped so dark or pale covers still

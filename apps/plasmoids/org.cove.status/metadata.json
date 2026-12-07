@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Cove" }],
+        "Category": "System Information",
+        "Description": "Network, sound and battery in one place: quick toggles, brightness and volume, Wi-Fi and sound output.",
+        "Icon": "preferences-system-network-symbolic",
+        "Id": "org.cove.status",
+        "License": "MIT",
+        "Name": "Cove Status",
+        "Version": "1.0",
+        "Website": "https://github.com/xnucade/cove"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

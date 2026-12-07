@@ -2,6 +2,26 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Status menu: our own widget instead of the tray's popups (M3+)
+After the status-area cleanup the user found the tray's popups too big: lots of blank space
+around a few controls. Each tray item's popup sits inside the tray's own expanded view, which
+has a 24 × 24 grid-unit minimum compiled into `plasma-workspace`; the tray's QML loads from the
+library's resources, so a package override on disk is ignored (an override without a `KPlugin.Id`
+even gets the id `metadata` and breaks the applet entry). Rather than patch and rebuild Plasma,
+Cove ships `org.cove.status` (`cove-widgets`, MIT, our own code): network, sound and battery
+icons, and one card for what they control, its popup size pinned to its content (minimum and
+maximum both set to the content size, so Plasma's saved popup size can't stretch it). It reads
+and writes through the same modules the stock widgets use: `org.kde.plasma.private.volume`
+(plasma-pa), `org.kde.plasma.networkmanagement` (plasma-nm), `org.kde.bluezqt`,
+`org.kde.notificationmanager` (Do Not Disturb, shared with the notifications widget), and
+powerdevil's brightness and power-profile modules. These are private Plasma APIs and may change
+between releases; check the widget after each Plasma update. Notes:
+- The layout marks the tray's network, sound, Bluetooth, brightness, battery and displays items
+  as seen and leaves them disabled. Volume keys keep working (they live in a KDE daemon, not the
+  tray item); the "microphone in use" indicator is started by the status menu instead.
+- The Dark Mode tile doesn't use Plasma's own toggle, which would drop a custom accent: it runs
+  the same steps as Cove Appearance.
+
 ## Status area: fewer icons, Cove chevrons (M3+)
 The user found the top bar's right side messy: up to eight status icons in mixed styles (filled
 squares and triangles from Papirus next to line icons). The layout script now gives the system
