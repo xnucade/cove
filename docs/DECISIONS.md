@@ -2,6 +2,21 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Launcher: our own widget instead of Kickoff (M3+)
+The user asked for a cleaner, rounder launcher, closer to a modern Start menu. Kickoff's layout
+(sidebar of categories, tab bar in the footer, square header) is fixed in its QML and can't be
+reached from a theme, so Cove ships `org.cove.launcher` (package `cove-widgets`, MIT, our own
+code) on the same private launcher models Plasma's menus use (`org.kde.plasma.private.kicker`,
+from `plasma-workspace`): apps, search runners, recent items, power and session. Notes:
+- One widget, two places: the top bar's copy sets `compact` (four columns, one column of
+  recents). Both use the favourites client `org.cove.launcher.favorites`, so pinning in one
+  pins in the other.
+- The card takes back the popup's own padding so the footer band reaches the rounded edges, as
+  Plasma's own popups do with their footers.
+- *Risk:* the launcher models are a private Plasma import, like the media model behind Now
+  Playing. A Plasma update that renames them makes the widget fail to load; the fix is a
+  widget update, and Kickoff stays installed as a fallback.
+
 ## Files: card layout drawn by the widget style (M3+)
 The user asked for a more modern file manager. Dolphin has no theming of its own beyond the
 widget style and its settings, so the Cove style recognises Dolphin's classes by name

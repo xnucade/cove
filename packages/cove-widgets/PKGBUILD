@@ -1,17 +1,17 @@
 # Maintainer: Cove <https://github.com/xnucade/cove>
-# Cove's own panel widgets (pure QML): Now Playing, the top-bar media capsule and its card, and
-# the dock's divider. Source lives in apps/plasmoids; sizes and alphas come from the CoveTokens.js
+# Cove's own panel widgets (pure QML): the app launcher (dock grid and top-bar logo menu), Now
+# Playing, the top-bar media capsule and its card, and the dock's divider. Source lives in apps/plasmoids; sizes and alphas come from the CoveTokens.js
 # that design/generate.py writes, copied into each widget.
 source "${COVE_CONF:-${startdir}/../../cove.conf}"
 
 pkgname=cove-widgets
 pkgver=${COVE_VERSION}
 pkgrel=1
-pkgdesc="Cove panel widgets: Now Playing capsule and dock divider"
+pkgdesc="Cove panel widgets: app launcher, Now Playing capsule and dock divider"
 arch=('any')
 url="${COVE_HOME_URL}"
 license=('MIT')
-depends=('plasma-workspace' 'kirigami' 'libplasma')
+depends=('plasma-workspace' 'kirigami' 'libplasma' 'kcmutils' 'kcoreaddons')
 
 package() {
     : "${COVE_ROOT:?set by scripts/build.sh}" "${COVE_GENERATED:?set by scripts/build.sh}"

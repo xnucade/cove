@@ -20,7 +20,7 @@ turns it into everything Cove ships:
 | `plymouth/cove` | boot splash |
 | `grub/cove` | boot menu (shown when Shift/Esc is held) |
 | `konsole/` | terminal colours + Cove profile |
-| `qml/CoveTokens.js` | every QML surface Cove writes (installer, welcome, About, Appearance) |
+| `qml/CoveTokens.js` | every QML surface Cove writes (installer, welcome, About, Appearance, panel widgets) |
 | `settings/` | `/etc/xdg` defaults: KWin effects + glass, cursors, application style tuning, lock screen, SDDM |
 | `kstyle/covemetrics.h` | menu sizes and alphas for the Cove application style (`cove-style`) |
 | `calamares/stylesheet.qss` | installer widgets |
@@ -69,8 +69,19 @@ image on their own.
   longer and bright (`dock.pillSideFocus`). Hovering, or an open applet such as the app grid,
   shows a soft rounded tile inset from the cell (`dock.tile*`, `dock.hoverAlpha`). Live session
   adds "Install Cove" first.
-- **Launcher**: favourites seeded with browser, Files, Terminal, Discover, Kate, Appearance and
-  System Settings.
+- **Launcher** (`launcher.*`, `apps/plasmoids/org.cove.launcher`): Cove's own app launcher, on
+  the dock's grid button and (in a smaller layout) on the top bar's logo. A rounded card: a
+  search pill on top, then **Pinned** apps as a grid of icon tiles with an "All apps" pill, and
+  **Recent** apps and files in two columns. All apps is an A to Z list with letter headings;
+  typing anywhere searches apps, settings and files, grouped by kind, with the first result
+  selected so Enter opens it. Pages slide and fade into each other. Tiles and rows get a soft
+  rounded tile under the pointer (`launcher.hoverAlpha`, `radius.tile`) and a faint accent tile
+  with a ring for the keyboard selection. A footer band runs to the card's edges: the user's
+  picture and name (opens account settings), then round Files, Settings and Power buttons
+  (Power opens Lock, Log Out, Switch User, Sleep, Restart, Shut Down). Right-click any item to
+  pin or unpin it, plus its own actions. Pins are shared by both launchers and seeded once with
+  browser, Files, Terminal, Discover, Kate, Appearance and System Settings. The Meta key opens
+  it.
 - **Windows**: one surface. The title bar has the window's own colour, so it runs straight into
   toolbars and page headers with no line between them (the title is centred). Minimise,
   maximise and close sit together in one capsule at the **right** (`windowControls.*`): a

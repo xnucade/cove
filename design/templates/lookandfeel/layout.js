@@ -27,12 +27,9 @@ bar.height = Math.round(gridUnit * @space.topBarHeight@ / 18);
 trySet(bar, "floating", true);
 trySet(bar, "opacity", "translucent");
 
-var launcher = bar.addWidget("org.kde.plasma.kickoff");
-launcher.currentConfigGroup = ["General"];
-launcher.writeConfig("icon", "cove-logo-symbolic");
-// Seeded once into the activity database (that is what favoritesPortedToKAstats=false asks for);
-// entries for apps that are missing are skipped by the launcher.
-launcher.writeConfig("favorites", [
+// Cove's own launcher (cove-widgets), the smaller layout in the top bar. Pins are shared with the
+// dock's copy; the list below seeds them once (entries for missing apps are skipped).
+var pins = [
     "preferred://browser",
     "org.kde.dolphin.desktop",
     "org.kde.konsole.desktop",
@@ -40,7 +37,12 @@ launcher.writeConfig("favorites", [
     "org.kde.kate.desktop",
     "org.cove.appearance.desktop",
     "systemsettings.desktop"
-]);
+];
+var launcher = bar.addWidget("org.cove.launcher");
+launcher.currentConfigGroup = ["General"];
+launcher.writeConfig("icon", "cove-logo-symbolic");
+launcher.writeConfig("compact", true);
+launcher.writeConfig("favorites", pins);
 launcher.writeConfig("favoritesPortedToKAstats", false);
 
 bar.addWidget("org.kde.plasma.appmenu");
@@ -79,20 +81,11 @@ trySet(dock, "floating", true);
 trySet(dock, "lengthMode", "fit");
 trySet(dock, "opacity", "opaque");
 
-var grid = dock.addWidget("org.kde.plasma.kickoff");
+var grid = dock.addWidget("org.cove.launcher");
 grid.currentConfigGroup = ["General"];
 grid.writeConfig("icon", "view-app-grid-symbolic");
-grid.writeConfig("favoritesDisplay", 0);       // 0 = grid
-grid.writeConfig("applicationsDisplay", 0);    // 0 = grid
-grid.writeConfig("favorites", [
-    "preferred://browser",
-    "org.kde.dolphin.desktop",
-    "org.kde.konsole.desktop",
-    "org.kde.discover.desktop",
-    "org.kde.kate.desktop",
-    "org.cove.appearance.desktop",
-    "systemsettings.desktop"
-]);
+grid.writeConfig("compact", false);
+grid.writeConfig("favorites", pins);
 grid.writeConfig("favoritesPortedToKAstats", false);
 dock.addWidget("org.cove.divider");
 
