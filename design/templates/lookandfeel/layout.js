@@ -27,7 +27,7 @@ bar.height = Math.round(gridUnit * @space.topBarHeight@ / 18);
 trySet(bar, "floating", true);
 trySet(bar, "opacity", "translucent");
 
-// Cove's own launcher (cove-widgets), the smaller layout in the top bar. Pins are shared with the
+// Cove's own launcher (cove-widgets), the same card as the dock's app grid. Pins are shared with the
 // dock's copy; the list below seeds them once (entries for missing apps are skipped).
 var pins = [
     "preferred://browser",
@@ -41,7 +41,7 @@ var pins = [
 var launcher = bar.addWidget("org.cove.launcher");
 launcher.currentConfigGroup = ["General"];
 launcher.writeConfig("icon", "cove-logo-symbolic");
-launcher.writeConfig("compact", true);
+launcher.writeConfig("compact", false);
 launcher.writeConfig("favorites", pins);
 launcher.writeConfig("favoritesPortedToKAstats", false);
 

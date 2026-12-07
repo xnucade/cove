@@ -69,8 +69,8 @@ image on their own.
   longer and bright (`dock.pillSideFocus`). Hovering, or an open applet such as the app grid,
   shows a soft rounded tile inset from the cell (`dock.tile*`, `dock.hoverAlpha`). Live session
   adds "Install Cove" first.
-- **Launcher** (`launcher.*`, `apps/plasmoids/org.cove.launcher`): Cove's own app launcher, on
-  the dock's grid button and (in a smaller layout) on the top bar's logo. A rounded card: a
+- **Launcher** (`launcher.*`, `apps/plasmoids/org.cove.launcher`): Cove's own app launcher, the
+  same card on the dock's grid button and on the top bar's logo. A rounded glass card: a
   search pill on top, then **Pinned** apps as a grid of icon tiles with an "All apps" pill, and
   **Recent** apps and files in two columns. All apps is an A to Z list with letter headings;
   typing anywhere searches apps, settings and files, grouped by kind, with the first result
@@ -153,7 +153,8 @@ image on their own.
   next to a maximised window. Every colour comes from the active colour scheme, so one style
   serves light and dark. Popup headers and footers reach the rounded corners; dock tiles are
   drawn by the same style. Plasma's "opaque" panel background (`solid/`) is the dock's slab:
-  only the dock is set to opaque.
+  only the dock is set to opaque. Popups and tooltips from the dock look under `solid/` too, so
+  it carries the same glass popup and tooltip as everywhere else.
 - **Corners** (`radius.window`): KDE Rounded Corners rounds all four window corners with a
   squircle and a hairline outline from the palette, and draws the window shadow too, so
   outline and shadow follow one curve (the Aurorae decoration draws neither). Maximised and

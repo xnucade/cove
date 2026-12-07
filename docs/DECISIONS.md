@@ -8,9 +8,12 @@ The user asked for a cleaner, rounder launcher, closer to a modern Start menu. K
 reached from a theme, so Cove ships `org.cove.launcher` (package `cove-widgets`, MIT, our own
 code) on the same private launcher models Plasma's menus use (`org.kde.plasma.private.kicker`,
 from `plasma-workspace`): apps, search runners, recent items, power and session. Notes:
-- One widget, two places: the top bar's copy sets `compact` (four columns, one column of
-  recents). Both use the favourites client `org.cove.launcher.favorites`, so pinning in one
-  pins in the other.
+- One widget, two places, the same card in both (a `compact` option with four columns and
+  one column of recents exists but isn't used by default). Both use the favourites client
+  `org.cove.launcher.favorites`, so pinning in one pins in the other.
+- Popups from the dock (an "opaque" panel) look for `solid/dialogs/background`; Cove's Plasma
+  Style didn't have one, so they fell back to Breeze's flat card while the top bar's were
+  glass. The style now writes the glass popup and tooltip under `solid/` as well.
 - The card takes back the popup's own padding so the footer band reaches the rounded edges, as
   Plasma's own popups do with their footers.
 - *Risk:* the launcher models are a private Plasma import, like the media model behind Now

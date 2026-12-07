@@ -1164,6 +1164,13 @@ def gen_plasmastyle(t: dict, out: Path, version: str) -> None:
         write(d / f"{folder}dialogs/background.svg", _plasma_surface(t, R, op("popupOpacity"), sha, m))
         R, sha, m = tip
         write(d / f"{folder}widgets/tooltip.svg", _plasma_surface(t, R, op("tooltipOpacity"), sha, m))
+    # Popups and tooltips opened from an opaque panel (the dock) look under solid/ too; without
+    # these they fell back to Breeze's flat, square-ish card. They get the same glass as everywhere
+    # else, so the dock's app grid matches the top bar's menus.
+    R, sha, m = popup
+    write(d / "solid/dialogs/background.svg", _plasma_surface(t, R, g["popupOpacity"], sha, m))
+    R, sha, m = tip
+    write(d / "solid/widgets/tooltip.svg", _plasma_surface(t, R, g["tooltipOpacity"], sha, m))
     write(d / "widgets/plasmoidheading.svg", _plasma_heading(t))
     # The dock is the only panel that shows task tiles, and an opaque panel looks under solid/.
     write(d / "widgets/tasks.svg", _plasma_tasks(t))
