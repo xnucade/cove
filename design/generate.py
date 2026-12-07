@@ -239,6 +239,65 @@ def logo_symbolic_svg() -> str:
     )
 
 
+# --------------------------------------------------------------------------- icon themes
+# Thin chevrons in place of the base theme's filled triangles (the top bar's "more" arrow, Plasma
+# popups, spin boxes). Same 16 px grid and stroke as the symbolic set; recoloured by KDE through
+# the ColorScheme-Text class, so one drawing serves light and dark.
+CHEVRONS = {
+    "down": "M4 6.25 8 10.25 12 6.25",
+    "up": "M4 9.75 8 5.75 12 9.75",
+    "left": "M9.75 4 5.75 8 9.75 12",
+    "right": "M6.25 4 10.25 8 6.25 12",
+}
+
+
+def chevron_svg(d: str) -> str:
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">\n'
+        '  <style type="text/css" id="current-color-scheme">.ColorScheme-Text { color:#232629; }</style>\n'
+        f'  <path class="ColorScheme-Text" d="{d}" fill="none" stroke="currentColor" stroke-width="1.6" '
+        'stroke-linecap="round" stroke-linejoin="round"/>\n'
+        "</svg>\n"
+    )
+
+
+def gen_icons(t: dict, out: Path) -> None:
+    """Cove / Cove-Dark: a thin layer over the base icon theme (theme.iconsBase) that only
+    replaces the few icons Cove draws itself; everything else comes from the base."""
+    for mode in ("light", "dark"):
+        name = t["theme"]["icons"][mode]
+        base = t["theme"]["iconsBase"][mode]
+        d = out / "icons" / name
+        fallback = "breeze-dark" if mode == "dark" else "breeze"
+        write(
+            d / "index.theme",
+            ini(
+                [
+                    (
+                        "Icon Theme",
+                        {
+                            "Name": "Cove" if mode == "light" else "Cove Dark",
+                            "Comment": f"Cove's icons: {base} with Cove's own chevrons",
+                            "Inherits": f"{base},{fallback},hicolor",
+                            "Directories": "symbolic/actions",
+                            # Lets KDE recolour the ColorScheme-Text drawings to the palette.
+                            "FollowsColorScheme": "true",
+                            "Hidden": "false",
+                        },
+                    ),
+                    (
+                        "symbolic/actions",
+                        {"Context": "Actions", "Size": "16", "MinSize": "8", "MaxSize": "512", "Type": "Scalable"},
+                    ),
+                ]
+            ),
+        )
+        for direction, path in CHEVRONS.items():
+            svg = chevron_svg(path)
+            for icon in (f"arrow-{direction}-symbolic", f"pan-{direction}-symbolic"):
+                write(d / "symbolic" / "actions" / f"{icon}.svg", svg)
+
+
 # --------------------------------------------------------------------------- Plasma colour schemes
 def scheme_groups(t: dict, mode: str) -> list[tuple[str, dict]]:
     p = t["color"][mode]
@@ -2016,6 +2075,7 @@ def main() -> int:
 
     gen_env(t, out)
     gen_branding(t, out, skip)
+    gen_icons(t, out)
     gen_plasma(t, out)
     gen_aurorae(t, out, version)
     gen_plasmastyle(t, out, version)

@@ -60,7 +60,24 @@ var known = configList(tray.readConfig("knownItems"));
 if (known.indexOf(media) < 0) known.push(media);
 tray.writeConfig("knownItems", known);
 tray.writeConfig("extraItems", configList(tray.readConfig("extraItems")).filter(function (id) { return id !== media; }));
+// A calm corner: only network, sound and battery (and the camera / mic indicators, notifications
+// while there are any) sit in the bar. The rest stays one click away under the chevron.
+tray.writeConfig("hiddenItems", [
+    "org.kde.plasma.clipboard",
+    "org.kde.plasma.devicenotifier",
+    "org.kde.plasma.brightness",
+    "org.kde.plasma.bluetooth",
+    "org.kde.kscreen",
+    "org.kde.plasma.keyboardlayout",
+    "org.kde.plasma.printmanager",
+    "org.kde.plasma.manage-inputmethod",
+    "org.kde.plasma.dwellclicker",
+    "org.kde.plasma.keyboardindicator",
+    "org.kde.kdeconnect"
+]);
 
+// A little air between the status icons and the clock, so the date reads as its own label.
+try { bar.addWidget("org.kde.plasma.marginsseparator"); } catch (e) { print("cove layout: " + e); }
 var clock = bar.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("showDate", true);

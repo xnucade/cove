@@ -53,6 +53,12 @@ image on their own.
   icons · clock. Floating: a rounded glass strip `space.panelGap` from the screen edge, so its
   menus open as floating cards. It settles against the edge while a window is maximised and
   stays glass (it is always Plasma's "translucent" panel).
+- **Status area**: kept calm. Only sound, network and battery sit in the bar (plus the camera
+  and microphone indicators while in use, and notifications while there are any). Clipboard,
+  Bluetooth, brightness, disks, displays, keyboard layout, printers and KDE Connect live one
+  click away under a thin chevron, in the glass "Status and Notifications" card. A little
+  space separates the icons from the clock (`ddd d MMM` beside the time). An open item is
+  marked by the same soft tile as hover, not an underline.
 - **Now Playing** (`capsule.*`, `apps/plasmoids/org.cove.nowplaying`): while anything plays, a
   pill in the top bar with a hairline outline, the round cover, the title and three small level
   bars, washed from the left with the cover's main colour (clamped so dark or pale covers still
@@ -118,8 +124,10 @@ image on their own.
 - **Search**: Meta+Space opens KRunner as a floating box in the centre (Alt+Space still works).
 - **Touchpads**: tap to click and natural scrolling by default.
 - **Fonts**: Inter for the UI, JetBrains Mono for code.
-- **Icons and cursor**: Papirus (light) / Papirus-Dark, following the Global Theme; Bibata
-  Modern Classic cursor (`theme.*` tokens).
+- **Icons and cursor**: a thin Cove icon layer (`Cove` / `Cove-Dark`, `icons.*` tokens) over
+  Papirus / Papirus-Dark, following the Global Theme. It only carries Cove's own line chevrons
+  (the arrows the status area, menus and lists draw), which follow the colour scheme; every
+  other icon comes from Papirus. Bibata Modern Classic cursor (`theme.*` tokens).
 
 ## Wallpapers
 

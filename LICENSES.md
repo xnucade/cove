@@ -10,6 +10,7 @@ redistribution. Update this file whenever an asset is added.
 | Build scripts, PKGBUILDs | `scripts/`, `packages/` | MIT |
 | archiso profile (derived from archiso `releng`) | `profile/` | GPL-3.0-or-later |
 | Design tokens, generator, templates | `design/` | MIT (code), CC BY-SA 4.0 (design) |
+| Icon layer Cove / Cove-Dark (line chevrons over Papirus) | `cove-themes` (generated) | CC BY-SA 4.0 (original) |
 | Cove logo (generated) | `design/generate.py` → `branding/` | CC BY-SA 4.0 (original) |
 | Colour schemes, window decoration, Plasma Style, Global Themes, login, boot splash, boot menu theme | `cove-themes` (generated) | CC BY-SA 4.0 (original) |
 | Wallpapers Tide, Shoal, Lagoon, Dune, Aurora (procedural, 5120×2880) | `cove-wallpapers` (generated) | CC BY-SA 4.0 (original) |
@@ -17,7 +18,7 @@ redistribution. Update this file whenever an asset is added.
 | Installer configuration, branding, scripts, live welcome | `installer/` | MIT (code), CC BY-SA 4.0 (artwork) |
 | System defaults, About This Computer, snapshot restore, effects guard, terminal theme sync | `packages/cove-settings/` | MIT |
 | Appearance app | `apps/cove-appearance/` | MIT |
-| Panel widgets: Now Playing capsule, dock divider | `apps/plasmoids/` (`cove-widgets`) | MIT |
+| Panel widgets: Now Playing capsule, dock divider, app launcher | `apps/plasmoids/` (`cove-widgets`) | MIT |
 | Cove application style (patch to Breeze's widget style; built from the KDE release tarball) | `packages/cove-style/` | GPL-2.0-or-later |
 
 The GRUB theme's bitmap fonts are converted at build time from Inter and JetBrains Mono

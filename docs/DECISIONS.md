@@ -2,6 +2,17 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Status area: fewer icons, Cove chevrons (M3+)
+The user found the top bar's right side messy: up to eight status icons in mixed styles (filled
+squares and triangles from Papirus next to line icons). The layout script now gives the system
+tray a `hiddenItems` list, so only sound, network, battery and the transient indicators stay in
+the bar; everything else is in the overflow card. The expander's arrow comes from the icon
+theme (`arrow-*-symbolic`), and Papirus' is a filled triangle, so Cove adds a small icon theme of
+its own (generated, `cove-themes`) that inherits Papirus and only overrides the arrows with
+thin chevrons. Its `index.theme` sets `FollowsColorScheme=true`; without it KDE doesn't recolour
+the `ColorScheme-Text` class and the chevron stays dark in dark mode. A Plasma Style `icons/`
+override was tried first but Plasma 6's `Kirigami.Icon` ignores those.
+
 ## Launcher: our own widget instead of Kickoff (M3+)
 The user asked for a cleaner, rounder launcher, closer to a modern Start menu. Kickoff's layout
 (sidebar of categories, tab bar in the footer, square header) is fixed in its QML and can't be
