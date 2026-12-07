@@ -2,6 +2,27 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Windows as one surface, controls in a capsule, accent selections (M3+)
+A closer pass at the LunariaOS look the user pointed at.
+- **Title bar = window colour.** The scheme's Header colour and the decoration both use the
+  Window colour, and the Cove style no longer draws Breeze's line under the title bar, so title
+  bar, toolbar and page header read as one surface. Toolbars still end in a hairline.
+- **One capsule for the window buttons.** Aurorae can't draw a shape around a group of buttons,
+  so each button is one segment of the pill (left cap, middle, right cap) with no spacing. That
+  needs a fixed order, so both sides use `IAX` (minimise, maximise, close) and the Appearance
+  app only chooses the side. Aurorae draws disabled buttons in their "deactivated" state rather
+  than hiding them, so dialogs keep a whole capsule.
+- **Selections are rewritten after Plasma writes them.** With an accent set, Plasma's colour
+  applicator stores Selection as the accent at 70 % over the view background with black text
+  (plasma-workspace `colorsapplicator.cpp`), which reads as a washed-out tint. There is no
+  option for it, so `cove-accent-selection` (run by the `cove-theme-sync` path unit on every
+  `kdeglobals` change, idempotent) writes the exact accent and white or black text by contrast,
+  then tells running apps to reload. `ChangeSelectionColor=false` stops KColorScheme from
+  turning the selection of an unfocused list into a window-coloured tint.
+- **Default buttons are the accent.** Breeze marks the default button with a faint accent tint
+  and draws an accent ring on hover. The Cove style fills it with the exact accent and keeps the
+  ring for keyboard focus only, so the pointer doesn't make every button look selected.
+
 ## Top-bar media capsule and dock slab, after LunariaOS (M3+)
 The user pointed at LunariaOS's activity bar and dock as the target. Plasma's own media item is
 an icon in the status area with a stock popup, and it can't show the title or take the cover's

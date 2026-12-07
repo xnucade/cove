@@ -82,11 +82,11 @@ void Backend::reload()
 
     KSharedConfigPtr kwin = KSharedConfig::openConfig(u"kwinrc"_s);
     kwin->reparseConfiguration();
-    m_cornerRadius = KConfigGroup(kwin, u"Round-Corners"_s).readEntry("Size", 12);
+    m_cornerRadius = KConfigGroup(kwin, u"Round-Corners"_s).readEntry("Size", 16); // radius.window
     const KConfigGroup blur(kwin, u"Effect-better-blur-dx"_s);
     m_glassStrength = blur.readEntry("BlurStrength", 11);
     m_liquidEdges = blur.readEntry("RefractionStrength", 0) > 0;
-    m_buttonsOnLeft = KConfigGroup(kwin, u"org.kde.kdecoration2"_s).readEntry("ButtonsOnLeft", QStringLiteral("XIA")).contains(u'X');
+    m_buttonsOnLeft = KConfigGroup(kwin, u"org.kde.kdecoration2"_s).readEntry("ButtonsOnLeft", QString()).contains(u'X');
 
     readDockAndWallpaper();
     Q_EMIT stateChanged();
@@ -367,7 +367,9 @@ void Backend::setButtonsOnLeft(bool left)
 {
     KSharedConfigPtr kwin = KSharedConfig::openConfig(u"kwinrc"_s);
     KConfigGroup g(kwin, u"org.kde.kdecoration2"_s);
-    g.writeEntry("ButtonsOnLeft", left ? u"XIA"_s : QString());
+    // Same order on either side: the three buttons are segments of one capsule (minimise at its
+    // left end, close at its right end), so they must stay together and in this order.
+    g.writeEntry("ButtonsOnLeft", left ? u"IAX"_s : QString());
     g.writeEntry("ButtonsOnRight", left ? QString() : u"IAX"_s);
     kwin->sync();
     reconfigureKWin();

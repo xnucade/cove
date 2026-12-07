@@ -64,19 +64,38 @@ image on their own.
 - **Dock** (`space.dockHeight`, `dock.*`): a denser glass slab than the top bar — more tint, a
   brighter hairline and a deeper shadow (`radius.dock`) — floating `space.dockGap` above the
   edge, centred, only as wide as its icons, dodging windows. App grid first, then a hairline
-  divider, the apps, and the trash last. Running apps get a short pill under the icon; the
-  focused one's is longer and accent-coloured and sits on a soft rounded tile inset from the
-  cell (`dock.tile*`, `dock.pill*`). Hover shows the same tile. Live session adds "Install
-  Cove" first.
+  divider, the apps, and the trash last. Icons stand on the glass with no tile of their own.
+  Running apps get a short, faint pill under the icon (`dock.pillAlpha`); the focused app's is
+  longer and bright (`dock.pillSideFocus`). Hovering, or an open applet such as the app grid,
+  shows a soft rounded tile inset from the cell (`dock.tile*`, `dock.hoverAlpha`). Live session
+  adds "Install Cove" first.
 - **Launcher**: favourites seeded with browser, Files, Terminal, Discover, Kate, Appearance and
   System Settings.
-- **Windows**: close / minimise / maximise on the **left**, as rounded-square "pebble" buttons
-  with their symbols always visible (not colour-only). Close turns coral on hover, the others
-  take the accent. Title bar `space.titlebarHeight`, corners `radius.window`, a soft shadow
-  (`shadow.windowEffect`) that is lighter on inactive windows, and a hairline outline.
+- **Windows**: one surface. The title bar has the window's own colour, so it runs straight into
+  toolbars and page headers with no line between them (the title is centred). Minimise,
+  maximise and close sit together in one capsule at the **right** (`windowControls.*`): a
+  pill with a hairline, a short dash, a filled rounded square and a cross, always visible (not
+  colour-only). Under the pointer a soft round spot appears behind a symbol; close's spot is
+  coral. Dialogs keep the whole capsule and draw unavailable symbols faint. The Appearance app
+  can move the capsule to the left; the order stays the same. Title bar
+  `space.titlebarHeight`, corners `radius.window`, a soft shadow (`shadow.windowEffect`) that
+  is lighter on inactive windows, and a hairline outline.
+- **Controls** (`controls.*`, `radius.control`): in apps, buttons and fields have rounder
+  corners, a quiet outline and a faint lift under the pointer (no accent ring; keyboard focus
+  keeps one). The default button of a dialog is filled with the accent, with white text,
+  lighter under the pointer and darker when pressed. Toolbar buttons show a soft tile under the
+  pointer. In Plasma popups (`widgets/button`, `lineedit`, `viewitem`, `tabbar` in the Plasma
+  Style) buttons and the search field are soft tinted tiles with a hairline, focus is an accent
+  ring, list and grid items get a rounded tile under the pointer (`radius.tile`) and an accent
+  tint when selected, and the active tab is a tile rather than an underline.
+- **Selection**: lists and sidebars select with the exact accent and white text, also in a
+  list that doesn't have focus (a sidebar next to the files). Plasma stores a washed-out
+  selection whenever an accent is set, so `cove-accent-selection` rewrites it after every
+  colour change (see `cove-theme-sync` below).
 - **Terminal**: Konsole with JetBrains Mono, 12 px padding and a faint glass (`glass.terminalOpacity`),
   the one content surface allowed to blur. New windows follow light / dark mode
-  (`cove-terminal-theme`, a user path unit watching `kdeglobals`).
+  (`cove-terminal-theme`, run with `cove-accent-selection` by `cove-theme-sync`, a user path
+  unit watching `kdeglobals`).
 - **Search**: Meta+Space opens KRunner as a floating box in the centre (Alt+Space still works).
 - **Touchpads**: tap to click and natural scrolling by default.
 - **Fonts**: Inter for the UI, JetBrains Mono for code.

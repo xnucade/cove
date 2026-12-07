@@ -1,8 +1,10 @@
 # Maintainer: Cove <https://github.com/xnucade/cove>
 # Cove's application style: Breeze's widget style (same release as the breeze package) with
-# Cove's menus. cove-style.patch changes only kstyle/: floating, fully rounded glass menus, an
-# exact-accent pill, ticks and dots instead of empty checkboxes, inset separators and quieter
-# shortcuts, plus the rounded pill on menu bar titles. Sizes and alphas come from
+# Cove's menus and controls. cove-style.patch changes only kstyle/: floating, fully rounded glass
+# menus, an exact-accent pill, ticks and dots instead of empty checkboxes, inset separators and
+# quieter shortcuts, the rounded pill on menu bar titles; rounder controls, buttons with a quiet
+# outline and an accent-filled default button, soft tiles on toolbar buttons under the pointer,
+# and no line between the title bar and the window. Sizes and alphas come from
 # design/tokens.json through kstyle/covemetrics.h (COVE_GENERATED, set by scripts/build.sh).
 # It loads as the style "Cove" (cove6.so) next to Breeze and reads the same ~/.config/breezerc.
 # If it ever fails to load, Plasma falls back to Breeze. Rebuild when breeze changes version.

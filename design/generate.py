@@ -282,7 +282,9 @@ def scheme_groups(t: dict, mode: str) -> list[tuple[str, dict]]:
         (
             "ColorEffects:Inactive",
             {
-                "ChangeSelectionColor": "true",
+                # false: a list without focus (a sidebar next to the files) keeps the solid accent
+                # selection instead of KColorScheme's window-tinted one.
+                "ChangeSelectionColor": "false",
                 "Color": kde(p["background"]),
                 "ColorAmount": "0.025",
                 "ColorEffect": "2",
@@ -304,8 +306,10 @@ def scheme_groups(t: dict, mode: str) -> list[tuple[str, dict]]:
                 {"ForegroundLink": kde(comp["link"]), "ForegroundActive": kde(comp["link"])},
             ),
         ),
-        ("Colors:Header", group(p["chrome"], p["chromeInactive"], p["chromeText"], p["textSecondary"])),
-        ("Colors:Header][Inactive", group(p["chromeInactive"], p["chrome"], p["chromeText"], p["chromeTextInactive"])),
+        # Header = the window background: title bar, toolbars and page headers are one surface,
+        # with no band across the top of the window.
+        ("Colors:Header", group(p["background"], p["surfaceAlt"], p["chromeText"], p["textSecondary"])),
+        ("Colors:Header][Inactive", group(p["background"], p["surfaceAlt"], p["chromeText"], p["chromeTextInactive"])),
         (
             "Colors:Selection",
             group(
@@ -329,10 +333,10 @@ def scheme_groups(t: dict, mode: str) -> list[tuple[str, dict]]:
         (
             "WM",
             {
-                "activeBackground": kde(p["chrome"]),
+                "activeBackground": kde(p["background"]),
                 "activeBlend": kde(p["chromeText"]),
                 "activeForeground": kde(p["chromeText"]),
-                "inactiveBackground": kde(p["chromeInactive"]),
+                "inactiveBackground": kde(p["background"]),
                 "inactiveBlend": kde(p["chromeTextInactive"]),
                 "inactiveForeground": kde(p["chromeTextInactive"]),
             },
@@ -493,8 +497,9 @@ def aurorae_decoration(t: dict, mode: str) -> str:
         piece("bottom", X["c"], y, 4, S, f'<rect x="{X["c"]}" y="{y}" width="4" height="{S}" fill="{g2}"/>')
 
     fac = t["shadow"]["window"]["inactiveFactor"]
-    frame("decoration", p["chrome"], base_alpha, o_alpha, 0)
-    frame("decoration-inactive", p["chromeInactive"], base_alpha * fac, o_alpha, 400)
+    # The title bar is the window's own background colour, so it runs straight into the toolbar.
+    frame("decoration", p["background"], base_alpha, o_alpha, 0)
+    frame("decoration-inactive", p["background"], base_alpha * fac, o_alpha, 400)
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="700">\n<defs>'
         + "".join(defs)
@@ -504,55 +509,84 @@ def aurorae_decoration(t: dict, mode: str) -> str:
     )
 
 
-GLYPHS = {
-    "close": '<path d="M9.2 9.2 L14.8 14.8 M14.8 9.2 L9.2 14.8" fill="none" stroke="{c}" stroke-opacity="{a}" stroke-width="1.6" stroke-linecap="round"/>',
-    "minimize": '<path d="M8.6 12 L15.4 12" fill="none" stroke="{c}" stroke-opacity="{a}" stroke-width="1.6" stroke-linecap="round"/>',
-    "maximize": '<rect x="8.8" y="8.8" width="6.4" height="6.4" rx="1.4" fill="none" stroke="{c}" stroke-opacity="{a}" stroke-width="1.5"/>',
-    "restore": '<rect x="8.4" y="10.4" width="5.2" height="5.2" rx="1.2" fill="none" stroke="{c}" stroke-opacity="{a}" stroke-width="1.4"/>'
-    '<path d="M10.6 8.6 L14.2 8.6 Q15.4 8.6 15.4 9.8 L15.4 13.4" fill="none" stroke="{c}" stroke-opacity="{a}" stroke-width="1.4" stroke-linecap="round"/>',
+GLYPHS = {  # drawn in a 24 x 24 box centred on the segment
+    "close": '<path d="M8.2 8.2 L15.8 15.8 M15.8 8.2 L8.2 15.8" fill="none" stroke="{c}" stroke-opacity="{a}" stroke-width="1.8" stroke-linecap="round"/>',
+    "minimize": '<path d="M7.6 12 L16.4 12" fill="none" stroke="{c}" stroke-opacity="{a}" stroke-width="1.8" stroke-linecap="round"/>',
+    # Maximise is a solid tile; restore is that tile with a second one peeking out behind it.
+    "maximize": '<rect x="7.6" y="7.6" width="8.8" height="8.8" rx="2.4" fill="{c}" fill-opacity="{a}"/>',
+    "restore": '<rect x="10.4" y="6.8" width="7" height="7" rx="2" fill="{c}" fill-opacity="{a}" opacity="0.4"/>'
+    '<rect x="6.6" y="10.2" width="7.6" height="7.6" rx="2.2" fill="{c}" fill-opacity="{a}"/>',
 }
+
+# Where each button sits in the pill. Cove always writes the order minimise, maximise, close (on
+# either side), so the three segments join into one capsule.
+_PILL_PART = {"minimize": "left", "maximize": "mid", "restore": "mid", "close": "right"}
+
+
+def _pill_segment(part: str, W: float, H: float, inset: float) -> str:
+    """Path for one segment of the control pill, shrunk by `inset` on its outer edges only (the
+    sides that meet the next segment stay flush, so the pieces join without a seam)."""
+    f, o = _fmt, inset
+    r = H / 2
+    if part == "left":
+        return f"M{f(r)} {f(o)}H{f(W)}V{f(H - o)}H{f(r)}A{f(r - o)} {f(r - o)} 0 0 1 {f(r)} {f(o)}Z"
+    if part == "right":
+        return f"M0 {f(o)}H{f(W - r)}A{f(r - o)} {f(r - o)} 0 0 1 {f(W - r)} {f(H - o)}H0Z"
+    return f"M0 {f(o)}H{f(W)}V{f(H - o)}H0Z"
 
 
 def aurorae_button(t: dict, mode: str, kind: str) -> str:
-    """'Pebble' buttons: rounded squares with an always-visible glyph (recognisable without colour).
-    Close turns coral on hover, the others take the accent."""
+    """Window controls: minimise, maximise and close share one capsule at the right of the title
+    bar (each button is a segment of it). Glyphs are always visible, so they read without colour.
+    Hover lights a round spot behind the glyph; close's spot is coral."""
     p = t["color"][mode]
-    hit = t["space"]["windowButtonHit"]
-    size = t["space"]["windowButton"]
-    rad = t["radius"]["button"]
-    off = (hit - size) / 2
-    hot = p["windowClose"] if kind == "close" else p["accent"]
-    hot_fg = p["onWindowButton"] if kind == "close" else p["onAccent"]
-    pressed = hexc(mix(hot, p["shadow"], 0.18))
-    neutral = p["windowButton"]
-    states = {
-        "active": (neutral, 0.10, neutral, 0.78),
-        "hover": (hot, 1.0, hot_fg, 1.0),
-        "pressed": (pressed, 1.0, hot_fg, 1.0),
-        "inactive": (neutral, 0.05, neutral, 0.38),
-        "hover-inactive": (hot, 1.0, hot_fg, 1.0),
-        "pressed-inactive": (pressed, 1.0, hot_fg, 1.0),
-        "deactivated": (neutral, 0.0, neutral, 0.25),
-        "deactivated-inactive": (neutral, 0.0, neutral, 0.2),
+    wc = t["windowControls"]
+    W, H = wc["segment"], wc["height"]
+    dark = mode == "dark"
+    part = _PILL_PART[kind]
+    fill = hexc(mix(p["background"], p["text"], wc["fillDark"])) if dark else p["surface"]
+    rim = (p["outline"], wc["outlineDark"] if dark else wc["outlineLight"])
+    glyph_c = p["windowButton"]
+    hot = p["windowClose"] if kind == "close" else glyph_c
+    spot = (p["windowClose"], 1.0) if kind == "close" else (glyph_c, wc["hoverAlpha"])
+    spot_down = (hexc(mix(p["windowClose"], p["shadow"], 0.18)), 1.0) if kind == "close" else (glyph_c, wc["pressedAlpha"])
+    hot_fg = p["onWindowButton"] if kind == "close" else glyph_c
+    states = {  # state: (spot (colour, alpha) or None, glyph colour, glyph alpha, pill alpha)
+        "active": (None, glyph_c, 0.82, 1.0),
+        "hover": (spot, hot_fg, 1.0, 1.0),
+        "pressed": (spot_down, hot_fg, 1.0, 1.0),
+        "inactive": (None, glyph_c, 0.42, 0.7),
+        "hover-inactive": (spot, hot_fg, 1.0, 0.7),
+        "pressed-inactive": (spot_down, hot_fg, 1.0, 0.7),
+        "deactivated": (None, glyph_c, 0.22, 1.0),
+        "deactivated-inactive": (None, glyph_c, 0.16, 0.7),
     }
+    _ = hot
+    # Glyphs in the end caps move a little towards the middle so they sit in the visual centre.
+    cx = W / 2 + {"left": 1.5, "mid": 0, "right": -1.5}[part]
+    d = wc["spot"]
     parts = []
-    for i, (state, (bg, bga, fg, fga)) in enumerate(states.items()):
-        x = i * (hit + 8)
-        glyph = GLYPHS[kind].format(c=fg, a=fga)
-        parts.append(
-            f'<g id="{state}-center" transform="translate({x} 0)">'
-            f'<rect width="{hit}" height="{hit}" fill="#000" fill-opacity="0"/>'
-            f'<rect x="{off}" y="{off}" width="{size}" height="{size}" rx="{rad}" fill="{bg}" fill-opacity="{bga}"/>'
-            f"{glyph}</g>"
-        )
-    w = len(states) * (hit + 8)
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{hit}">\n' + "\n".join(parts) + "\n</svg>\n"
+    for i, (state, (sp, gc, ga, pa)) in enumerate(states.items()):
+        x = i * (W + 8)
+        body = f'<rect width="{W}" height="{H}" fill="#000" fill-opacity="0"/>'
+        # The rim is a ring (outer shape minus inner), so nothing lies under the fill and the joins
+        # between segments stay clean at any position.
+        outer, inner = _pill_segment(part, W, H, 0), _pill_segment(part, W, H, 1)
+        body += f'<path d="{inner}" fill="{fill}" fill-opacity="{pa:.3f}"/>'
+        body += f'<path d="{outer}{inner}" fill-rule="evenodd" fill="{rim[0]}" fill-opacity="{rim[1] * pa:.3f}"/>'
+        if sp:
+            body += f'<circle cx="{_fmt(cx)}" cy="{_fmt(H / 2)}" r="{_fmt(d / 2)}" fill="{sp[0]}" fill-opacity="{sp[1]}"/>'
+        body += f'<g transform="translate({_fmt(cx - 12)} {_fmt(H / 2 - 12)})">{GLYPHS[kind].format(c=gc, a=ga)}</g>'
+        parts.append(f'<g id="{state}-center" transform="translate({x} 0)">{body}</g>')
+    w = len(states) * (W + 8)
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{H}">\n' + "\n".join(parts) + "\n</svg>\n"
 
 
 def gen_aurorae(t: dict, out: Path, version: str) -> None:
     sp = t["space"]
     S, R = t["shadow"]["window"]["size"], t["radius"]["window"]
-    title_h = sp["windowButtonHit"]
+    wc = t["windowControls"]
+    title_h = wc["height"]
     edge = (sp["titlebarHeight"] - title_h) // 2
     for mode in MODES:
         name = SCHEME_NAME[mode]
@@ -587,18 +621,18 @@ def gen_aurorae(t: dict, out: Path, version: str) -> None:
                             "BorderBottom": 0,
                             "TitleEdgeTop": edge,
                             "TitleEdgeBottom": sp["titlebarHeight"] - title_h - edge,
-                            "TitleEdgeLeft": 10,
-                            "TitleEdgeRight": 10,
+                            "TitleEdgeLeft": wc["edge"],
+                            "TitleEdgeRight": wc["edge"],
                             "TitleEdgeTopMaximized": edge,
                             "TitleEdgeBottomMaximized": sp["titlebarHeight"] - title_h - edge,
-                            "TitleEdgeLeftMaximized": 10,
-                            "TitleEdgeRightMaximized": 10,
+                            "TitleEdgeLeftMaximized": wc["edge"],
+                            "TitleEdgeRightMaximized": wc["edge"],
                             "TitleBorderLeft": 12,
                             "TitleBorderRight": 12,
                             "TitleHeight": title_h,
-                            "ButtonWidth": sp["windowButtonHit"],
-                            "ButtonHeight": sp["windowButtonHit"],
-                            "ButtonSpacing": sp["windowButtonGap"] - (sp["windowButtonHit"] - sp["windowButton"]),
+                            "ButtonWidth": wc["segment"],
+                            "ButtonHeight": wc["height"],
+                            "ButtonSpacing": 0,
                             "ButtonMarginTop": 0,
                             "ButtonMarginTopMaximized": 0,
                             "ExplicitButtonSpacer": 10,
@@ -878,9 +912,9 @@ def _plasma_surface(
 
 
 def _plasma_tasks(t: dict) -> str:
-    """Dock task tiles (widgets/tasks). Running apps get a short pill under the icon, an accent one
-    for the focused app; hovered and focused apps sit on a soft rounded tile inset from the cell.
-    Launchers that are not running draw nothing until hovered.
+    """Dock task tiles (widgets/tasks). Icons stand on the glass with no tile of their own: running
+    apps get a short, faint pill under the icon and the focused app a longer, bright one. Hovering
+    shows a soft rounded tile inset from the cell. Launchers that are not running draw nothing.
 
     The pill's ends live in the bottom corners and its middle in the stretched bottom edge, so it
     keeps round ends at any width. The side borders are wider than the tile's corner so the pill
@@ -892,16 +926,16 @@ def _plasma_tasks(t: dict) -> str:
     lift = 2  # gap between the pill and the tile's bottom edge
     y0 = Bh - P - lift - B  # pill top inside the bottom border
     states = {  # prefix: (tile (kind, alpha) or None, pill (kind, alpha) or None, side border width)
-        "normal": (None, ("text", 0.55), dk["pillSide"]),
-        "focus": (("text", 0.10), ("accent", 1.0), dk["pillSideFocus"]),
-        "minimized": (None, ("text", 0.28), dk["pillSide"]),
+        "normal": (None, ("text", dk["pillAlpha"]), dk["pillSide"]),
+        "focus": (None, ("text", 0.95), dk["pillSideFocus"]),
+        "minimized": (None, ("text", dk["pillAlpha"] * 0.5), dk["pillSide"]),
         "attention": (("negative", 0.16), ("negative", 0.9), dk["pillSideFocus"]),
-        "progress": (("accent", 0.24), None, dk["pillSide"]),
-        "hover": (("text", 0.08), ("text", 0.55), dk["pillSide"]),
-        "launcher-hover": (("text", 0.08), None, dk["pillSide"]),
-        "normal-hover": (("text", 0.08), ("text", 0.55), dk["pillSide"]),
-        "focus-hover": (("text", 0.14), ("accent", 1.0), dk["pillSideFocus"]),
-        "minimized-hover": (("text", 0.08), ("text", 0.28), dk["pillSide"]),
+        "progress": (("accent", 0.22), None, dk["pillSide"]),
+        "hover": (("text", dk["hoverAlpha"]), ("text", dk["pillAlpha"]), dk["pillSide"]),
+        "launcher-hover": (("text", dk["hoverAlpha"]), None, dk["pillSide"]),
+        "normal-hover": (("text", dk["hoverAlpha"]), ("text", dk["pillAlpha"]), dk["pillSide"]),
+        "focus-hover": (("text", dk["hoverAlpha"]), ("text", 0.95), dk["pillSideFocus"]),
+        "minimized-hover": (("text", dk["hoverAlpha"]), ("text", dk["pillAlpha"] * 0.5), dk["pillSide"]),
         "attention-hover": (("negative", 0.22), ("negative", 0.9), dk["pillSideFocus"]),
     }
     f = _fmt
@@ -971,6 +1005,107 @@ def _plasma_menubaritem(t: dict) -> str:
     return sh.svg()
 
 
+def _plasma_ring(sh: _Sheet, prefix: str, R: float, W: float, paint: tuple[str, float]) -> None:
+    """A rounded ring W px wide whose outer edge has radius R, clear inside (focus and hover
+    outlines). Filled shapes with exact coordinates, like _plasma_frame, so KSvg leaves no seams."""
+    E, F = _EDGE, _paint(*paint)
+    clear = 'fill="#000" fill-opacity="0"'
+    for i, name in enumerate(_CORNERS):
+        f = _turn(i, R)
+        r1 = R - W
+        a, b = f(R, W)
+        c, d = f(W, R)
+        ring = f"{_arc(f, 0, R, R, R, 0)}L{_fmt(a)} {_fmt(b)}A{_fmt(r1)} {_fmt(r1)} 0 0 0 {_fmt(c)} {_fmt(d)}Z"
+        sh.add(f"{prefix}{name}", R, R, f'<rect width="{R}" height="{R}" {clear}/><path d="{ring}" {F}/>')
+    sh.add(f"{prefix}top", E, R, f'<rect width="{E}" height="{R}" {clear}/><rect width="{E}" height="{W}" {F}/>')
+    sh.add(f"{prefix}bottom", E, R, f'<rect width="{E}" height="{R}" {clear}/><rect y="{_fmt(R - W)}" width="{E}" height="{W}" {F}/>')
+    sh.add(f"{prefix}left", R, E, f'<rect width="{R}" height="{E}" {clear}/><rect width="{W}" height="{E}" {F}/>')
+    sh.add(f"{prefix}right", R, E, f'<rect width="{R}" height="{E}" {clear}/><rect x="{_fmt(R - W)}" width="{W}" height="{E}" {F}/>')
+    sh.add(f"{prefix}center", E, E, f'<rect width="{E}" height="{E}" {clear}/>')
+
+
+_FLUSH = 0.001  # a margin of "nothing": KSvg reads margins from hint sizes and 0 is not a size
+
+
+def _plasma_button(t: dict) -> str:
+    """Buttons in Plasma popups (widgets/button). Raised buttons are a soft tinted tile with a
+    hairline, darker when pressed and a touch brighter under the pointer; flat (tool) buttons show
+    the same tile only under the pointer. Keyboard focus is an accent ring just outside the button
+    (ButtonFocus draws "focus" outside by its margins)."""
+    R, c = t["radius"]["control"], t["controls"]
+    W = c["focusRing"]
+    sh = _Sheet()
+    sh.hint("hint-stretch-borders", 4, 4)
+    line = c["plasmaOutline"]
+    _plasma_frame(sh, "normal-", R, ("text", c["plasmaFill"]), line=line)
+    _plasma_margins(sh, "normal-", 5, 5, 8, 8)
+    _plasma_frame(sh, "pressed-", R, ("text", c["plasmaPressed"]), line=line)
+    _plasma_margins(sh, "pressed-", 5, 5, 8, 8)
+    _plasma_frame(sh, "mask-normal-", R, ("mask", 1))
+    _plasma_frame(sh, "hover-", R, ("text", c["plasmaHover"] - c["plasmaFill"]))
+    _plasma_margins(sh, "hover-", _FLUSH, _FLUSH, _FLUSH, _FLUSH)
+    _plasma_ring(sh, "focus-", R + W, W, ("accent", 1))
+    _plasma_margins(sh, "focus-", W, W, W, W)
+    _plasma_ring(sh, "toolbutton-focus-", R + W, W, ("accent", 1))
+    _plasma_margins(sh, "toolbutton-focus-", W, W, W, W)
+    _plasma_frame(sh, "toolbutton-hover-", R, ("text", c["plasmaHover"]))
+    _plasma_margins(sh, "toolbutton-hover-", 5, 5, 5, 5)
+    _plasma_frame(sh, "toolbutton-pressed-", R, ("text", c["plasmaPressed"]))
+    _plasma_margins(sh, "toolbutton-pressed-", 5, 5, 5, 5)
+    _plasma_frame(sh, "shadow-", R, ("text", 0))  # no drop shadow: buttons sit flat on the glass
+    _plasma_margins(sh, "shadow-", _FLUSH, _FLUSH, _FLUSH, _FLUSH)
+    return sh.svg()
+
+
+def _plasma_lineedit(t: dict) -> str:
+    """Text fields in Plasma popups (widgets/lineedit), e.g. the launcher's search: the same tile as a
+    button; a stronger hairline under the pointer and an accent ring inside the edge when focused."""
+    R, c = t["radius"]["control"], t["controls"]
+    W = c["focusRing"]
+    sh = _Sheet()
+    sh.hint("hint-stretch-borders", 4, 4)
+    sh.hint("hint-focus-over-base", 4, 4)
+    _plasma_frame(sh, "base-", R, ("text", c["plasmaFill"]), line=c["plasmaOutline"])
+    _plasma_margins(sh, "base-", 6, 6, 8, 8)
+    _plasma_ring(sh, "hover-", R, 1, ("text", c["plasmaOutline"] * 2))
+    _plasma_ring(sh, "focus-", R, W, ("accent", 1))
+    _plasma_ring(sh, "focusframe-", R, W, ("accent", 1))
+    for p in ("hover-", "focus-", "focusframe-"):
+        _plasma_margins(sh, p, _FLUSH, _FLUSH, _FLUSH, _FLUSH)
+    return sh.svg()
+
+
+def _plasma_viewitem(t: dict) -> str:
+    """List and grid items in Plasma popups (widgets/viewitem): the launcher, network list,
+    clipboard. A soft rounded tile under the pointer; the selected item is tinted with the accent."""
+    R, c = t["radius"]["tile"], t["controls"]
+    sh = _Sheet()
+    sh.hint("hint-stretch-borders", 4, 4)
+    for prefix, paint in (
+        ("normal-", ("text", 0)),
+        ("hover-", ("text", c["plasmaHover"])),
+        ("selected-", ("accent", c["tileSelected"])),
+        ("selected+hover-", ("accent", c["tileSelectedHover"])),
+    ):
+        _plasma_frame(sh, prefix, R, paint)
+        _plasma_margins(sh, prefix, 4, 4, 6, 6)
+    return sh.svg()
+
+
+def _plasma_tabbar(t: dict) -> str:
+    """The active tab (widgets/tabbar), which Plasma also uses to mark an open applet in a panel:
+    a soft rounded tile instead of an accent underline, so an open item in the dock or top bar
+    looks like the hover tile and the launcher's tabs read as a segmented control."""
+    R, c = t["radius"]["tile"], t["controls"]
+    sh = _Sheet()
+    sh.hint("hint-stretch-borders", 4, 4)
+    for side in ("north", "south", "east", "west"):
+        prefix = f"{side}-active-tab-"
+        _plasma_frame(sh, prefix, R, ("text", c["plasmaHover"]))
+        _plasma_margins(sh, prefix, 4, 4, 8, 8)
+    return sh.svg()
+
+
 def gen_plasmastyle(t: dict, out: Path, version: str) -> None:
     g, r, s = t["glass"], t["radius"], t["shadow"]
     d = out / "plasma" / "desktoptheme" / PLASMA_STYLE_ID
@@ -1034,14 +1169,21 @@ def gen_plasmastyle(t: dict, out: Path, version: str) -> None:
     write(d / "widgets/tasks.svg", _plasma_tasks(t))
     write(d / "solid/widgets/tasks.svg", _plasma_tasks(t))
     write(d / "widgets/menubaritem.svg", _plasma_menubaritem(t))
+    write(d / "widgets/button.svg", _plasma_button(t))
+    write(d / "widgets/lineedit.svg", _plasma_lineedit(t))
+    write(d / "widgets/viewitem.svg", _plasma_viewitem(t))
+    write(d / "widgets/tabbar.svg", _plasma_tabbar(t))
 
 
 # --------------------------------------------------------------------------- Widget style
 def gen_kstyle(t: dict, out: Path) -> None:
-    """Constants for the Cove widget style (packages/cove-style: Breeze's style with Cove's menus).
-    The patch includes this header, so menu geometry and colours come from the tokens too."""
-    r, m, g = t["radius"], t["menu"], t["glass"]
+    """Constants for the Cove widget style (packages/cove-style: Breeze's style with Cove's menus,
+    buttons and control radius). The patch includes this header, so geometry and colours come from
+    the tokens too."""
+    r, m, g, c = t["radius"], t["menu"], t["glass"], t["controls"]
     ints = {
+        "ControlRadius": r["control"],
+        "CheckRadius": c["checkRadius"],
         "MenuRadius": r["menu"],
         "MenuItemRadius": r["menuItem"],
         "MenuCheckWidth": m["checkWidth"],
@@ -1053,6 +1195,11 @@ def gen_kstyle(t: dict, out: Path) -> None:
         "SeparatorAlpha": m["separatorAlpha"],
         "ShortcutOpacity": m["shortcutOpacity"],
         "BarHoverAlpha": m["barHoverAlpha"],
+        "ButtonOutlineMix": c["outlineMix"],
+        "ButtonHoverMix": c["hoverMix"],
+        "FlatHoverAlpha": c["flatHoverAlpha"],
+        "AccentHoverMix": c["accentHoverMix"],
+        "AccentPressMix": c["accentPressMix"],
     }
     lines = ["// Generated by design/generate.py from design/tokens.json. Do not edit.", "#pragma once", "", "namespace Cove", "{"]
     lines += [f"constexpr int {k} = {int(v)};" for k, v in ints.items()]
@@ -1754,24 +1901,27 @@ def lnf_preview(t: dict, mode: str):
     dr = ImageDraw.Draw(over)
     bar = round(t["space"]["topBarHeight"] * 0.6 * k)
     dr.rectangle((0, 0, img.width, bar), fill=rgb(c["chrome"]) + (215,))
-    # window
+    # window: one surface (the title bar is the window colour), controls in a capsule on the right
     wx, wy, ww, wh = 150 * k, 70 * k, 300 * k, 190 * k
-    dr.rounded_rectangle((wx, wy, wx + ww, wy + wh), radius=8 * k, fill=rgb(c["surface"]) + (255,), outline=rgb(c["border"]) + (255,))
-    dr.rounded_rectangle((wx, wy, wx + ww, wy + 20 * k), radius=8 * k, fill=rgb(c["chrome"]) + (255,))
-    dr.rectangle((wx, wy + 12 * k, wx + ww, wy + 20 * k), fill=rgb(c["chrome"]) + (255,))
-    for i, col in enumerate((c["windowClose"], c["windowButton"], c["windowButton"])):
-        cx = wx + (12 + i * 14) * k
-        dr.rounded_rectangle((cx - 4 * k, wy + 6 * k, cx + 4 * k, wy + 14 * k), radius=2 * k,
-                             fill=rgb(col) + (255 if i == 0 else 90,))
-    # dock
+    dr.rounded_rectangle((wx, wy, wx + ww, wy + wh), radius=11 * k, fill=rgb(c["background"]) + (255,), outline=rgb(c["border"]) + (255,))
+    dr.rounded_rectangle((wx + 74 * k, wy + 24 * k, wx + ww - 8 * k, wy + wh - 8 * k), radius=7 * k, fill=rgb(c["surface"]) + (255,))
+    px1, py1 = wx + ww - 52 * k, wy + 6 * k
+    pill = c["surface"] if mode == "light" else hexc(mix(c["background"], c["text"], 0.09))
+    dr.rounded_rectangle((px1, py1, px1 + 44 * k, py1 + 12 * k), radius=6 * k, fill=rgb(pill) + (255,), outline=rgb(c["border"]) + (255,))
+    for i in range(3):
+        cx = px1 + (9 + i * 13) * k
+        dr.ellipse((cx - 2 * k, py1 + 4 * k, cx + 2 * k, py1 + 8 * k), fill=rgb(c["windowButton"]) + (200,))
+    # dock: dark glass, bare icons, a bright pill under the focused one
     n, s, g = 6, 26 * k, 8 * k
     dw = n * s + (n + 1) * g + 14 * k
     dx, dy = (img.width - dw) // 2, img.height - 52 * k
-    dr.rounded_rectangle((dx, dy, dx + dw, dy + s + 2 * g), radius=12 * k, fill=rgb(c["chrome"]) + (200,))
+    dr.rounded_rectangle((dx, dy, dx + dw, dy + s + 2 * g), radius=13 * k, fill=rgb(c["background"]) + (215,))
     for i in range(n):
         x = dx + g + i * (s + g) + (14 * k if i == n - 1 else 0)
         col = t["color"]["brand"]["deep"] if i == 0 else c["accent"] if i % 2 else c["textSecondary"]
-        dr.rounded_rectangle((x, dy + g, x + s, dy + g + s), radius=7 * k, fill=rgb(col) + (235,))
+        dr.rounded_rectangle((x, dy + g - 2 * k, x + s, dy + g + s - 2 * k), radius=7 * k, fill=rgb(col) + (235,))
+    fx = dx + g + (s + g) + s // 2
+    dr.rounded_rectangle((fx - 6 * k, dy + s + g + 2 * k, fx + 6 * k, dy + s + g + 4 * k), radius=1 * k, fill=rgb(c["text"]) + (230,))
     img = Image.alpha_composite(img, over)
     return img.resize((W0, H0), Image.LANCZOS).convert("RGB")
 

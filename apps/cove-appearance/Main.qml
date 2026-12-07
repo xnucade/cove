@@ -271,7 +271,7 @@ Kirigami.ApplicationWindow {
                         backend.setDockSize(Math.round(Kirigami.Units.gridUnit * T.space.dockHeight / 18));
                     }
                     backend.setCornerRadius(T.radius.window);
-                    backend.setButtonsOnLeft(true);
+                    backend.setButtonsOnLeft(false);
                     backend.setGlassStrength(T.glass.blurStrength);
                     backend.setLiquidEdges(true, T.glass.refraction);
                     backend.setAnimationSpeed(T.motion.speedFactor);

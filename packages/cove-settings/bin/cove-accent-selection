@@ -1,0 +1,37 @@
+#!/bin/bash
+# Solid accent selections. Whenever an accent colour is applied, Plasma rewrites the Selection
+# colours as the accent blended 70% over the view background, which comes out pale with black
+# text. Cove's selections are the accent itself with white text (black only if the accent is too
+# light for white to reach 4.5:1). Runs from cove-theme-sync.path whenever kdeglobals changes;
+# when nothing needs changing it writes nothing, so it doesn't trigger itself again.
+set -u
+
+accent=$(kreadconfig6 --file kdeglobals --group General --key AccentColor)
+[[ -n ${accent} ]] || exit 0
+IFS=, read -r r g b _ <<<"${accent}"
+[[ ${r:-} =~ ^[0-9]+$ && ${g:-} =~ ^[0-9]+$ && ${b:-} =~ ^[0-9]+$ ]] || exit 0
+
+# fg: white or black for the better contrast (WCAG), the inactive text a quarter of the way to
+# the accent, and a slightly lighter accent for alternate rows / hover.
+read -r fg fgi alt < <(awk -v r="$r" -v g="$g" -v b="$b" 'function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ^ 2.4 }
+function mix(a, z, t) { return int(a + (z - a) * t + 0.5) }
+BEGIN {
+    L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    f = ((1.05) / (L + 0.05) >= 4.5) ? 255 : 0
+    printf "%d,%d,%d %d,%d,%d %d,%d,%d\n", f, f, f, mix(f, r, 0.25), mix(f, g, 0.25), mix(f, b, 0.25), mix(r, 255, 0.15), mix(g, 255, 0.15), mix(b, 255, 0.15)
+}')
+
+group=Colors:Selection
+read_key() { kreadconfig6 --file kdeglobals --group "${group}" --key "$1"; }
+[[ $(read_key BackgroundNormal) == "${r},${g},${b}" && $(read_key ForegroundNormal) == "${fg}" ]] && exit 0
+
+write_key() { kwriteconfig6 --file kdeglobals --group "${group}" --key "$1" "$2"; }
+write_key BackgroundNormal "${r},${g},${b}"
+write_key BackgroundAlternate "${alt}"
+write_key ForegroundNormal "${fg}"
+write_key ForegroundActive "${fg}"
+write_key ForegroundInactive "${fgi}"
+
+# Tell running apps the palette changed (0 = PaletteChanged), as Plasma does after applying.
+dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:0 int32:0 || true
+exit 0

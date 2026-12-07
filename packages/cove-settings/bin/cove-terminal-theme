@@ -1,6 +1,6 @@
 #!/bin/bash
 # Keep Konsole in step with light / dark mode. Cove ships two Konsole profiles, "Cove" (light)
-# and "Cove Dark". Whenever kdeglobals changes (cove-terminal-theme.path), this makes the one
+# and "Cove Dark". Whenever kdeglobals changes (cove-theme-sync.path), this makes the one
 # matching the colour scheme the default for new windows. (Switching open sessions would need
 # Konsole's security-sensitive D-Bus API, which Cove leaves off.) Someone who picked another
 # default profile is left alone.

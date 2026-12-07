@@ -4,8 +4,8 @@ library=org.kde.kwin.aurorae
 theme=__aurorae__svg__CoveLight
 BorderSize=None
 BorderSizeAuto=false
-ButtonsOnLeft=XIA
-ButtonsOnRight=
+ButtonsOnLeft=
+ButtonsOnRight=IAX
 ShowToolTips=true
 
 [Windows]
