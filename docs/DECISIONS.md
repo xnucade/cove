@@ -2,6 +2,29 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Dock: our own widget instead of Plasma's icon task manager (M3+)
+The user asked for Cove's own dock. Two ways were on the table: a standalone layer-shell dock
+(full control, but window dodging, struts, multi-screen and the panel's glass all to redo) or our
+own task widget inside the existing Plasma dock panel. The user chose the widget, so the panel
+keeps floating, centring, dodging windows and the glass slab, and `org.cove.dock` (`cove-widgets`,
+MIT, our own code) replaces `org.kde.plasma.icontasks`. One limit of that choice: the panel's
+thickness is fixed, so icons can't grow under the pointer. The widget is QML on Plasma's
+`org.kde.taskmanager` model (the same `TasksModel` the stock widget uses) and kpipewire's
+`org.kde.pipewire` for live previews (`ScreencastingRequest` + `PipeWireSourceItem`). Notes:
+- Plasma replaces an app's row as it goes from pin to starting to running, which destroys the
+  delegate, so the launch hop lives in the widget's root on one shared clock, keyed by the app's
+  launcher URL, and ends at the end of the hop in progress once a window appears.
+- `CanLaunchNewInstance` is false for apps with their own new-window action (Firefox), but
+  `requestNewInstance` still opens a window, so New Window and middle-click always use it.
+- `requestActivate` does nothing on a group parent; the widget cycles the group's windows itself.
+- `PlasmaExtras.Menu.addSection` draws blank in the Cove widget style, so the menu has no
+  heading; the windows list comes first instead.
+- Not possible from QML: unread badges, progress, jump-list actions, recent files and the audio
+  indicator live in private C++ inside the stock applet (its `Backend` and Unity launcher API
+  are compiled into that plugin), so the dock doesn't have them.
+- Cove Appearance's dock script finds the dock by either widget, so it keeps working on
+  installs that still have the old layout.
+
 ## Status menu: our own widget instead of the tray's popups (M3+)
 After the status-area cleanup the user found the tray's popups too big: lots of blank space
 around a few controls. Each tray item's popup sits inside the tray's own expanded view, which

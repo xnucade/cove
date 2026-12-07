@@ -132,12 +132,12 @@ for (var j = 0; j < apps.length; j++) {
         launchers.push("applications:" + apps[j]);
     }
 }
-var tasks = dock.addWidget("org.kde.plasma.icontasks");
+// Cove's own dock widget (cove-widgets): pills, hover tiles, launch hops, window previews and a
+// Cove menu, on Plasma's task model.
+var tasks = dock.addWidget("org.cove.dock");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", launchers.join(","));
+tasks.writeConfig("launchers", launchers);
 tasks.writeConfig("showOnlyCurrentDesktop", false);
-tasks.writeConfig("indicateAudioStreams", true);
-tasks.writeConfig("iconSpacing", 1);
 
 try { dock.addWidget("org.kde.plasma.marginsseparator"); } catch (e) { print("cove layout: " + e); }
 dock.addWidget("org.kde.plasma.trash");

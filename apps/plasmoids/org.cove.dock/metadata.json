@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Cove" }],
+        "Category": "Windows and Tasks",
+        "Description": "Pinned and running apps for the dock, with window previews.",
+        "Icon": "preferences-system-windows",
+        "Id": "org.cove.dock",
+        "License": "MIT",
+        "Name": "Cove Dock",
+        "Version": "1.0",
+        "Website": "https://github.com/xnucade/cove"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.multitasking"]
+}

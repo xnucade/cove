@@ -1,20 +1,21 @@
 # Maintainer: Cove <https://github.com/xnucade/cove>
 # Cove's own panel widgets (pure QML): the app launcher (dock grid and top-bar logo menu), the
 # top-bar media capsule and its card, the status menu (network, sound, Bluetooth, brightness,
-# battery), and the dock's divider. Source lives in apps/plasmoids; sizes and alphas come from the
-# CoveTokens.js that design/generate.py writes, copied into each widget. The status menu talks to
-# the same Plasma modules as the stock widgets, hence plasma-pa, plasma-nm, bluez-qt and powerdevil.
+# battery), the dock's apps and its divider. Source lives in apps/plasmoids; sizes and alphas come
+# from the CoveTokens.js that design/generate.py writes, copied into each widget. The status menu
+# and the dock talk to the same Plasma modules as the stock widgets, hence plasma-pa, plasma-nm,
+# bluez-qt and powerdevil; the dock's window previews stream through kpipewire.
 source "${COVE_CONF:-${startdir}/../../cove.conf}"
 
 pkgname=cove-widgets
 pkgver=${COVE_VERSION}
 pkgrel=1
-pkgdesc="Cove panel widgets: app launcher, Now Playing capsule, status menu and dock divider"
+pkgdesc="Cove panel widgets: app launcher, Now Playing capsule, status menu, dock apps and dock divider"
 arch=('any')
 url="${COVE_HOME_URL}"
 license=('MIT')
 depends=('plasma-workspace' 'kirigami' 'libplasma' 'kcmutils' 'kcoreaddons' 'plasma5support'
-         'plasma-pa' 'plasma-nm' 'bluez-qt' 'powerdevil')
+         'plasma-pa' 'plasma-nm' 'bluez-qt' 'powerdevil' 'kpipewire')
 
 package() {
     : "${COVE_ROOT:?set by scripts/build.sh}" "${COVE_GENERATED:?set by scripts/build.sh}"

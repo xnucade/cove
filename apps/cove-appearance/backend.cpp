@@ -27,14 +27,14 @@ namespace
 constexpr auto kLightPackage = "org.cove.desktop";
 constexpr auto kDarkPackage = "org.cove.desktop.dark";
 
-// Plasma's scripting API: find the dock (the panel holding the icon task manager) and run `body`
-// with it bound to `p`.
+// Plasma's scripting API: find the dock (the panel holding Cove's dock widget, or Plasma's icon
+// task manager on older layouts) and run `body` with it bound to `p`.
 QString dockScript(const QString &body)
 {
     return uR"(var ps = panels();
 for (var i = 0; i < ps.length; ++i) {
     var p = ps[i], ws = p.widgets(), isDock = false;
-    for (var j = 0; j < ws.length; ++j) if (ws[j].type == "org.kde.plasma.icontasks") isDock = true;
+    for (var j = 0; j < ws.length; ++j) if (ws[j].type == "org.cove.dock" || ws[j].type == "org.kde.plasma.icontasks") isDock = true;
     if (isDock) { %1 }
 })"_s.arg(body);
 }

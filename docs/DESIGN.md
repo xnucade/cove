@@ -82,10 +82,19 @@ image on their own.
   brighter hairline and a deeper shadow (`radius.dock`) — floating `space.dockGap` above the
   edge, centred, only as wide as its icons, dodging windows. App grid first, then a hairline
   divider, the apps, and the trash last. Icons stand on the glass with no tile of their own.
-  Running apps get a short, faint pill under the icon (`dock.pillAlpha`); the focused app's is
-  longer and bright (`dock.pillSideFocus`). Hovering, or an open applet such as the app grid,
-  shows a soft rounded tile inset from the cell (`dock.tile*`, `dock.hoverAlpha`). Live session
-  adds "Install Cove" first.
+  The apps are Cove's own task widget (`apps/plasmoids/org.cove.dock`, on Plasma's task
+  model), each in a cell `dock.cellExtra` longer than the dock is thick. Running apps get a
+  short, faint pill under the icon (`dock.pillAlpha`, fainter when minimised); the focused app's
+  is longer and bright (`dock.pillSideFocus`), red while it asks for attention. Hovering shows a
+  soft rounded tile inset from the cell (`dock.tile*`, `dock.hoverAlpha`; `dock.pressAlpha` and
+  `dock.pressScale` while pressed), as does an open applet such as the app grid. An app hops
+  (`dock.bounce`, `dock.bounceMs`) until its window appears, and hops `dock.attentionHops` times
+  when it asks for attention. Hovering a running app shows a card of live window previews
+  (`dock.preview*`, up to `dock.previewMax` side by side): click one to raise it, its close button
+  or a middle-click to close it. Click a running app to raise it (again to minimise; a group
+  cycles its windows), middle-click for a new window. Right-click opens a Cove menu: the app's
+  windows, Open or New Window, Keep in Dock, Close Window(s). Drag icons to reorder; drop an app
+  to pin it, or files on an app to open them with it. Live session adds "Install Cove" first.
 - **Launcher** (`launcher.*`, `apps/plasmoids/org.cove.launcher`): Cove's own app launcher, the
   same card on the dock's grid button and on the top bar's logo. A rounded glass card: a
   search pill on top, then **Pinned** apps as a grid of icon tiles with an "All apps" pill, and
