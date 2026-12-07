@@ -114,9 +114,9 @@ Item {
             dock.settleHop(hopKey);
     }
 
-    // ---- The icon fills its cell but for a hair of air; the dot sits outside the cell, in the
-    // dock's own margin on the screen-edge side.
-    readonly property int iconSize: Math.max(0, Math.min(cellLength, cell) - 2 * tk.tileInset)
+    // ---- The icon leaves room on the screen-edge side of its cell for the dot, so the dot sits
+    // inside the glass between the icon and the dock's edge.
+    readonly property int iconSize: Math.max(0, Math.min(cellLength, cell - tk.dotRoom - tk.iconInset))
 
     Item {
         id: iconBox
@@ -131,8 +131,10 @@ Item {
 
         width: task.iconSize
         height: task.iconSize
-        x: Math.round((task.width - width) / 2)
-        y: Math.round((task.height - height) / 2)
+        x: !task.vertical ? Math.round((task.width - width) / 2)
+           : task.dock.edge === "left" ? task.width - task.tk.iconInset - width : task.tk.iconInset
+        y: task.vertical ? Math.round((task.height - height) / 2)
+           : task.dock.edge === "top" ? task.height - task.tk.iconInset - height : task.tk.iconInset
         // A dragged icon leaves an empty gap behind; the pointer carries its picture.
         opacity: task.dragSource ? 0 : (task.isStartup ? 0.85 : 1)
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
@@ -155,17 +157,17 @@ Item {
         }
     }
 
-    // ---- Running dot, just outside the cell on the screen-edge side; red while the app asks for
+    // ---- Running dot, just past the icon on the screen-edge side; red while the app asks for
     // attention.
     Rectangle {
-        readonly property int gap: 1
+        readonly property int gap: task.tk.dotGap
         width: task.tk.dot
         height: task.tk.dot
         radius: width / 2
         x: !task.vertical ? Math.round((task.width - width) / 2)
-           : task.dock.edge === "left" ? -gap - width : task.width + gap
+           : task.dock.edge === "left" ? iconBox.x - gap - width : iconBox.x + iconBox.width + gap
         y: task.vertical ? Math.round((task.height - height) / 2)
-           : task.dock.edge === "top" ? -gap - height : task.height + gap
+           : task.dock.edge === "top" ? iconBox.y - gap - height : iconBox.y + iconBox.height + gap
         opacity: task.running && !task.dragSource ? 1 : 0
         color: task.attention ? Qt.alpha(Kirigami.Theme.negativeTextColor, 0.9)
                               : Qt.alpha(Kirigami.Theme.textColor, task.tk.dotAlpha)
