@@ -22,6 +22,26 @@ thickness is fixed, so icons can't grow under the pointer. The widget is QML on 
 - Not possible from QML: unread badges, progress, jump-list actions, recent files and the audio
   indicator live in private C++ inside the stock applet (its `Backend` and Unity launcher API
   are compiled into that plugin), so the dock doesn't have them.
+- Second pass, closer to the familiar desk-top dock: no hover tile or pill; a dot on the edge
+  side, a press that darkens the icon (a `MultiEffect`, so it works on any icon), a name label
+  that turns into the previews card, drag off to remove, and a gap that opens for an app being
+  dragged in. The label is our own `PlasmaCore.Dialog` of the tooltip type rather than
+  `ToolTipArea`, which has no show delay we can set and can't grow into the card. It's anchored
+  to an item stretched from the icon to the dock window's edge plus `dock.labelGap`, so it clears
+  the glass rather than sitting on it. Plasma prints "trying to show an empty dialog" the first
+  time it shows; the label still appears.
+- `PlasmaExtras.Menu.clearMenuItems()` deletes the items itself. Destroying them again threw and
+  left the menu unable to open a second time, which is why pins couldn't be removed.
+- `Kirigami.Icon` snaps down to standard icon sizes unless `roundToIconSize: false`; with it the
+  icons fill their cells.
+- The launch hop was 9 px and easy to miss. The panel window reaches past the glass for its
+  shadow, so the hop rises 22 px into that margin without being clipped; keep `dock.bounce`
+  under `dock.shadowSize`.
+- The desktop accepts any drop, so "dropped off the dock" can't be read from the drag's result.
+  Instead the dock tracks whether the drag is still over it and removes a pin let go outside.
+- Icons are dragged with Qt's own drag (`Drag.Automatic` and a grabbed image), which follows the
+  pointer anywhere on Wayland. The launcher's tiles and rows drag their `.desktop` URL as
+  `text/uri-list`, so the dock pins them where they're dropped and hops them once.
 - Cove Appearance's dock script finds the dock by either widget, so it keeps working on
   installs that still have the old layout.
 

@@ -11,6 +11,9 @@ Item {
 
     property string text
     property var icon
+    // The app's .desktop file, if it is an app: drag the item out to drop it on the dock or the
+    // desktop.
+    property url dragUrl
     property bool current: false
     readonly property bool hovered: mouse.containsMouse
     readonly property bool pressed: mouse.pressed
@@ -70,12 +73,63 @@ Item {
         }
     }
 
+    // A real drag, so the item's icon follows the pointer out of the launcher.
+    Item {
+        id: dragProxy
+        width: T.launcher.iconSize
+        height: T.launcher.iconSize
+        Drag.dragType: Drag.Automatic
+        Drag.supportedActions: Qt.CopyAction
+        Drag.proposedAction: Qt.CopyAction
+        Drag.mimeData: ({ "text/uri-list": [tile.dragUrl.toString()] })
+        Drag.hotSpot.x: width / 2
+        Drag.hotSpot.y: height / 2
+        Drag.onDragFinished: mouse.dragging = false
+    }
+    Kirigami.Icon {
+        id: dragIcon
+        visible: false
+        width: T.launcher.iconSize
+        height: T.launcher.iconSize
+        source: tile.icon
+    }
+
     MouseArea {
         id: mouse
+
+        property point pressPos
+        property bool dragging: false
+
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: m => m.button === Qt.RightButton ? tile.menuRequested(m.x, m.y) : tile.activated()
-        onPressAndHold: m => tile.menuRequested(m.x, m.y)
+        onPressed: m => {
+            pressPos = Qt.point(m.x, m.y);
+            dragging = false;
+        }
+        onPositionChanged: m => {
+            if (dragging || !(pressedButtons & Qt.LeftButton) || tile.dragUrl.toString() === "")
+                return;
+            if (Math.hypot(m.x - pressPos.x, m.y - pressPos.y) < Qt.styleHints.startDragDistance)
+                return;
+            dragging = true;
+            dragIcon.grabToImage(result => {
+                if (!mouse.pressed) {
+                    mouse.dragging = false;
+                    return;
+                }
+                dragProxy.Drag.imageSource = result.url;
+                dragProxy.Drag.active = true;
+            }, Qt.size(dragIcon.width, dragIcon.height));
+        }
+        onClicked: m => {
+            if (dragging)
+                return;
+            m.button === Qt.RightButton ? tile.menuRequested(m.x, m.y) : tile.activated();
+        }
+        onPressAndHold: m => {
+            if (!dragging)
+                tile.menuRequested(m.x, m.y);
+        }
     }
 }

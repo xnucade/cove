@@ -1,19 +1,17 @@
-// One app in the dock: its icon, the soft hover tile, and the pill that marks it running (short
-// and faint) or focused (longer and bright; red while it asks for attention). The icon hops while
-// the app starts (the dock keeps that hop, see main.qml) and a few times when it asks for
-// attention. The geometry matches the Plasma
-// Style's task tiles (widgets/tasks in design/generate.py), so the dock looks the same with
-// Plasma's own task manager.
+// One app in the dock: its icon and, while it runs, a small dot on the screen-edge side. There is
+// no tile: the icon stands on the glass and darkens while pressed. The icon hops while the app
+// starts or is added (the dock keeps that hop, see main.qml) and a few times when it asks for
+// attention, always away from the screen edge. Drag it along the dock to move it, or off the
+// dock to remove it.
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import org.kde.plasma.plasmoid
-import org.kde.plasma.core as PlasmaCore
+import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import org.kde.taskmanager as TaskManager
 import "CoveTokens.js" as T
 
-PlasmaCore.ToolTipArea {
+Item {
     id: task
 
     required property int index
@@ -22,7 +20,6 @@ PlasmaCore.ToolTipArea {
     property ListView list
     property int cell
     property TaskManager.TasksModel tasksModel
-    property PreviewCard previewCard
 
     readonly property var tk: T.dock
     readonly property bool isLauncher: model.IsLauncher === true
@@ -30,29 +27,30 @@ PlasmaCore.ToolTipArea {
     readonly property bool running: !isLauncher && !isStartup
     readonly property bool focused: running && model.IsActive === true
     readonly property bool attention: running && model.IsDemandingAttention === true
-    readonly property bool minimized: running && model.IsMinimized === true
-    // Which app this is, for the dock's launch hops (the same app keeps the same key as its row
-    // goes from pin to starting to running).
+    readonly property bool pinned: model.IsLauncher === true || model.HasLauncher === true
+    readonly property string appName: model.AppName || model.display || ""
+    // Which app this is, for the dock's hops (the same app keeps the same key as its row goes
+    // from pin to starting to running).
     readonly property string hopKey: model.LauncherUrlWithoutIcon ? model.LauncherUrlWithoutIcon.toString() : (model.AppId || "")
+    readonly property bool vertical: dock.vertical
+    readonly property int cellLength: cell + tk.cellExtra
+    readonly property bool dragSource: dock.dragTask === task
+    property alias dragging: mouse.dragging
 
-    width: list && list.orientation === ListView.Vertical ? cell : cell + tk.cellExtra
-    height: list && list.orientation === ListView.Vertical ? cell + tk.cellExtra : cell
+    width: vertical ? cell : cellLength
+    height: vertical ? cellLength : cell
 
-    Accessible.name: model.AppName || model.display || ""
+    Accessible.name: appName
     Accessible.role: Accessible.Button
 
-    // Pinned apps: the name and what it is. Running apps: the window previews card.
-    location: Plasmoid.location
-    mainText: running ? "" : (model.AppName || model.display || "")
-    subText: running ? "" : (model.GenericName || "")
-    mainItem: running ? previewCard : null
-    interactive: running
-    active: !mouse.pressed && !mouse.dragging && !dock.menuOpen
-    onContainsMouseChanged: {
-        if (containsMouse && running)
-            previewCard.showFor(task);
+    // Room for an app being dragged in: from the drop point on, icons slide one cell along.
+    transform: Translate {
+        readonly property real shift: task.dock.insertAt >= 0 && task.index >= task.dock.insertAt ? task.cellLength : 0
+        x: task.vertical ? 0 : shift
+        y: task.vertical ? shift : 0
+        Behavior on x { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
     }
-    onToolTipVisibleChanged: toolTipVisible => previewCard.setShown(task, toolTipVisible)
 
     onRunningChanged: {
         if (running)
@@ -66,6 +64,32 @@ PlasmaCore.ToolTipArea {
     onAttentionChanged: {
         if (attention && !focused)
             attentionHops.restart();
+    }
+
+    // What the name label and preview card are placed against: this cell, stretched out to the
+    // dock's outer edge plus a small gap, so the popup clears the glass.
+    readonly property alias labelAnchor: labelAnchor
+    Item {
+        id: labelAnchor
+    }
+    function placeLabelAnchor(gap) {
+        const w = task.Window.window;
+        if (!w)
+            return;
+        const p = task.mapToItem(null, 0, 0);
+        let r = Qt.rect(0, 0, width, height);
+        if (dock.edge === "bottom")
+            r = Qt.rect(0, -p.y - gap, width, height + p.y + gap);
+        else if (dock.edge === "top")
+            r = Qt.rect(0, 0, width, w.height - p.y + gap);
+        else if (dock.edge === "left")
+            r = Qt.rect(0, 0, w.width - p.x + gap, height);
+        else
+            r = Qt.rect(-p.x - gap, 0, width + p.x + gap, height);
+        labelAnchor.x = r.x;
+        labelAnchor.y = r.y;
+        labelAnchor.width = r.width;
+        labelAnchor.height = r.height;
     }
 
     // Tell KWin where the icon is, so minimising animates into it.
@@ -90,67 +114,105 @@ PlasmaCore.ToolTipArea {
             dock.settleHop(hopKey);
     }
 
-    // The hover tile, inset from the cell; tinted red while the app asks for attention.
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: task.tk.tileInset
-        radius: task.tk.tileRadius
-        color: task.attention
-               ? Qt.alpha(Kirigami.Theme.negativeTextColor, mouse.containsMouse ? 0.22 : 0.16)
-               : Qt.alpha(Kirigami.Theme.textColor,
-                          mouse.pressed ? task.tk.pressAlpha
-                                        : (mouse.containsMouse || (task.dock.menuOpen && task.dock.menuTask === task))
-                                          ? task.tk.hoverAlpha : 0)
-        Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+    // ---- The icon fills its cell but for a hair of air; the dot sits outside the cell, in the
+    // dock's own margin on the screen-edge side.
+    readonly property int iconSize: Math.max(0, Math.min(cellLength, cell) - 2 * tk.tileInset)
+
+    Item {
+        id: iconBox
+
+        readonly property real hop: -task.dock.hopOffset(task.hopKey) + attentionJump.value
+        // Darkened while pressed, while its menu is open, or while files are held over it.
+        readonly property bool darkened: (mouse.pressed && !mouse.dragging)
+                                         || (task.dock.menuOpen && task.dock.menuTask === task)
+                                         || task.dock.dropTarget === task
+        property real darkness: darkened ? task.tk.pressDarken : 0
+        Behavior on darkness { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+
+        width: task.iconSize
+        height: task.iconSize
+        x: Math.round((task.width - width) / 2)
+        y: Math.round((task.height - height) / 2)
+        // A dragged icon leaves an empty gap behind; the pointer carries its picture.
+        opacity: task.dragSource ? 0 : (task.isStartup ? 0.85 : 1)
+        Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+        transform: Translate {
+            x: task.dock.away.x * iconBox.hop
+            y: task.dock.away.y * iconBox.hop
+        }
+
+        layer.enabled: darkness > 0
+        layer.effect: MultiEffect {
+            brightness: -iconBox.darkness
+        }
+
+        Kirigami.Icon {
+            id: icon
+            anchors.fill: parent
+            source: task.model.decoration
+            // Fill the box rather than snap down to the nearest standard icon size.
+            roundToIconSize: false
+        }
     }
 
-    Kirigami.Icon {
-        id: icon
-        // The same margins as the Plasma Style's task tiles: a little air on three sides, room for
-        // the pill below.
-        readonly property int side: task.tk.tileInset + 2
-        readonly property int below: task.tk.tileInset + 2 + task.tk.pill + 1
-        readonly property int size: Math.max(0, Math.min(task.width - 2 * side, task.height - side - below))
-        x: Math.round((task.width - size) / 2)
-        y: side + Math.round((task.height - side - below - size) / 2)
-        width: size
-        height: size
-        source: task.model.decoration
-        active: mouse.containsMouse
-        opacity: task.isStartup ? 0.85 : 1
-        scale: mouse.pressed && !mouse.dragging ? task.tk.pressScale : 1
-        Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
-        transform: [
-            Translate { y: task.dock.hopOffset(task.hopKey) },
-            Translate { id: hop }
-        ]
-    }
-
-    // Running / focused pill. Short and faint for a running app, longer and bright when focused.
+    // ---- Running dot, just outside the cell on the screen-edge side; red while the app asks for
+    // attention.
     Rectangle {
-        readonly property int side: Math.max(task.focused || task.attention ? task.tk.pillSideFocus : task.tk.pillSide,
-                                             task.tk.tileInset + task.tk.tileRadius)
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: task.height - task.tk.tileInset - 2 - height
-        width: Math.max(height, task.width - 2 * side)
-        height: task.tk.pill
-        radius: height / 2
-        opacity: task.running ? 1 : 0
+        readonly property int gap: 1
+        width: task.tk.dot
+        height: task.tk.dot
+        radius: width / 2
+        x: !task.vertical ? Math.round((task.width - width) / 2)
+           : task.dock.edge === "left" ? -gap - width : task.width + gap
+        y: task.vertical ? Math.round((task.height - height) / 2)
+           : task.dock.edge === "top" ? -gap - height : task.height + gap
+        opacity: task.running && !task.dragSource ? 1 : 0
         color: task.attention ? Qt.alpha(Kirigami.Theme.negativeTextColor, 0.9)
-             : task.focused ? Qt.alpha(Kirigami.Theme.textColor, 0.95)
-             : Qt.alpha(Kirigami.Theme.textColor, task.minimized ? task.tk.pillAlpha * 0.5 : task.tk.pillAlpha)
-        Behavior on width { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+                              : Qt.alpha(Kirigami.Theme.textColor, task.tk.dotAlpha)
         Behavior on color { ColorAnimation { duration: Kirigami.Units.longDuration } }
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.longDuration } }
     }
 
     // Asking for attention hops a few times, the same hop as a launch (see the dock's hopOffset).
+    QtObject {
+        id: attentionJump
+        property real value: 0
+    }
     SequentialAnimation {
         id: attentionHops
         loops: task.tk.attentionHops
-        NumberAnimation { target: hop; property: "y"; to: -task.tk.bounce; duration: task.tk.bounceMs; easing.type: Easing.OutQuad }
-        NumberAnimation { target: hop; property: "y"; to: 0; duration: task.tk.bounceMs; easing.type: Easing.InQuad }
+        NumberAnimation { target: attentionJump; property: "value"; to: task.tk.bounce; duration: task.tk.bounceMs; easing.type: Easing.OutQuad }
+        NumberAnimation { target: attentionJump; property: "value"; to: 0; duration: task.tk.bounceMs; easing.type: Easing.InQuad }
         PauseAnimation { duration: Math.round(task.tk.bounceMs / 3) }
+    }
+
+    // ---- Dragging: a real drag, so the icon's picture follows the pointer anywhere on screen.
+    // The dock's drop area moves it along the dock; let go off the dock to remove a pinned app.
+    Item {
+        id: dragProxy
+        anchors.fill: iconBox
+        Drag.dragType: Drag.Automatic
+        Drag.supportedActions: Qt.MoveAction
+        Drag.proposedAction: Qt.MoveAction
+        Drag.mimeData: ({ "application/x-cove-dock-task": task.hopKey })
+        Drag.hotSpot.x: width / 2
+        Drag.hotSpot.y: height / 2
+        Drag.onDragFinished: dropAction => task.dock.endDrag(task, dropAction)
+    }
+    function startDrag() {
+        dock.beginDrag(task);
+        icon.grabToImage(result => {
+            if (!mouse.pressed) {
+                dock.endDrag(task, Qt.IgnoreAction, true);
+                return;
+            }
+            dragProxy.Drag.imageSource = result.url;
+            dragProxy.Drag.active = true;
+        }, Qt.size(icon.width, icon.height));
+    }
+    function stopDrag() {
+        dragProxy.Drag.active = false;
+        mouse.dragging = false;
     }
 
     MouseArea {
@@ -158,45 +220,33 @@ PlasmaCore.ToolTipArea {
 
         property point pressPos
         property bool dragging: false
-        property bool dragged: false
 
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
 
+        onContainsMouseChanged: task.dock.setHovered(task, containsMouse)
         onPressed: mouse => {
             pressPos = Qt.point(mouse.x, mouse.y);
-            dragged = false;
+            task.dock.hideLabel();
         }
         onPositionChanged: mouse => {
-            if (!(pressedButtons & Qt.LeftButton))
+            if (!(pressedButtons & Qt.LeftButton) || dragging)
                 return;
-            if (!dragging && Math.hypot(mouse.x - pressPos.x, mouse.y - pressPos.y) >= Qt.styleHints.startDragDistance) {
+            if (Math.hypot(mouse.x - pressPos.x, mouse.y - pressPos.y) >= Qt.styleHints.startDragDistance) {
                 dragging = true;
-                dragged = true;
-                task.hideImmediately();
-            }
-            if (dragging)
-                task.dock.dragTo(task, mapToItem(task.list.contentItem, mouse.x, mouse.y), task.list);
-        }
-        onReleased: mouse => {
-            if (dragging) {
-                dragging = false;
-                task.tasksModel.syncLaunchers();
+                task.startDrag();
             }
         }
-        onCanceled: dragging = false
         onClicked: mouse => {
-            if (dragged)
+            if (dragging)
                 return;
-            if (mouse.button === Qt.LeftButton) {
-                task.hideImmediately();
+            if (mouse.button === Qt.LeftButton)
                 task.dock.activate(task);
-            } else if (mouse.button === Qt.MiddleButton) {
+            else if (mouse.button === Qt.MiddleButton)
                 task.dock.newInstance(task);
-            } else if (mouse.button === Qt.RightButton) {
+            else if (mouse.button === Qt.RightButton)
                 task.dock.openMenu(task);
-            }
         }
     }
 }

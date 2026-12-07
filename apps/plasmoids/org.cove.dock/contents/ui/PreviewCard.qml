@@ -1,7 +1,9 @@
-// The hover card for a running app: its name, then each of its windows as a live preview with
-// its title. Click a preview to bring that window forward; middle-click or the × closes it. One
-// card is shared by every icon in the dock (Plasma moves it into whichever tooltip is showing),
-// and previews only stream while the card is on screen.
+// What shows above an app in the dock: at first just its name, in a small label. When the pointer
+// rests on a running app the label grows into a card of its windows as live previews, each with
+// its title; click a preview to bring that window forward, middle-click or the × closes it. While
+// an icon is dragged off the dock the label reads "Remove" instead. One card is shared by every
+// icon (the dock moves its popup to whichever icon is hovered), and previews only stream while
+// the card is expanded and on screen.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -16,40 +18,35 @@ Item {
     id: card
 
     property TaskManager.TasksModel tasksModel
-    property int location
     property Item task: null
+    property bool expanded: false
     property bool shown: false
+    property string overrideText: ""
+    readonly property bool hovered: hover.hovered
+
+    signal done()
 
     readonly property var tk: T.dock
-    readonly property bool group: task !== null && task.model.IsGroupParent === true
-    readonly property int windowCount: task === null ? 0 : (group ? task.model.ChildCount : 1)
-    readonly property int pad: Kirigami.Units.smallSpacing
+    readonly property var m: task ? task.model : ({})
+    readonly property bool previews: expanded && task !== null && task.running && overrideText === ""
+    readonly property bool group: previews && m.IsGroupParent === true
+    readonly property int windowCount: !previews ? 0 : (group ? m.ChildCount : 1)
+    readonly property int pad: expanded ? Kirigami.Units.smallSpacing : 0
 
-    function showFor(t) {
-        task = t;
-    }
-    function setShown(t, s) {
-        if (t === task)
-            shown = s;
-    }
-    function hideFor(t) {
-        if (t)
-            t.hideImmediately();
-        shown = false;
-    }
     function activate(row) {
         if (!task)
             return;
         const index = row < 0 ? tasksModel.makeModelIndex(task.index) : tasksModel.makeModelIndex(task.index, row);
-        task.hideImmediately();
+        done();
         tasksModel.requestActivate(index);
     }
     function close(row) {
         if (!task)
             return;
+        const single = windowCount <= 1;
         tasksModel.requestClose(row < 0 ? tasksModel.makeModelIndex(task.index) : tasksModel.makeModelIndex(task.index, row));
-        if (windowCount <= 1)
-            task.hideImmediately();
+        if (single)
+            done();
     }
 
     implicitWidth: content.implicitWidth + 2 * pad
@@ -57,36 +54,42 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
+    HoverHandler {
+        id: hover
+    }
+
     ColumnLayout {
         id: content
         x: card.pad
         y: card.pad
-        spacing: Kirigami.Units.smallSpacing * 2
+        spacing: card.previews ? Kirigami.Units.smallSpacing * 2 : 0
 
         PC3.Label {
             Layout.fillWidth: true
-            Layout.maximumWidth: grid.implicitWidth
-            text: card.task ? (card.task.model.AppName || card.task.model.display || "") : ""
-            font.weight: Font.DemiBold
+            Layout.maximumWidth: card.previews ? grid.implicitWidth :Kirigami.Units.gridUnit * 20
+            horizontalAlignment: card.previews ? Text.AlignLeft : Text.AlignHCenter
+            text: card.overrideText !== "" ? card.overrideText : (card.task ? card.task.appName : "")
+            font.weight: card.previews ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
             textFormat: Text.PlainText
         }
 
         Grid {
             id: grid
+            visible: card.previews
             columns: Math.max(1, Math.min(card.windowCount, card.tk.previewMax))
             spacing: card.tk.previewGap
 
             // An app with one window: the task itself is the window.
             Repeater {
-                model: card.task && !card.group ? 1 : 0
+                model: card.previews && !card.group ? 1 : 0
                 delegate: WindowThumb {
-                    title: card.task.model.display || ""
-                    winId: card.task.model.WinIdList ? card.task.model.WinIdList[0] : ""
-                    geometry: card.task.model.Geometry || Qt.rect(0, 0, 0, 0)
-                    active: card.task.model.IsActive === true
-                    minimized: card.task.model.IsMinimized === true
-                    icon: card.task.model.decoration
+                    title: card.m.display || ""
+                    winId: card.m.WinIdList ? card.m.WinIdList[0] : ""
+                    geometry: card.m.Geometry || Qt.rect(0, 0, 0, 0)
+                    active: card.m.IsActive === true
+                    minimized: card.m.IsMinimized === true
+                    icon: card.m.decoration || ""
                     streaming: card.shown
                     onActivated: card.activate(-1)
                     onCloseRequested: card.close(-1)

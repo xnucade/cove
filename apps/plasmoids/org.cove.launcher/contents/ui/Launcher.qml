@@ -408,6 +408,7 @@ Item {
                                 height: GridView.view.cellHeight
                                 text: model.display ?? ""
                                 icon: model.decoration
+                                dragUrl: model.url ?? ""
                                 current: GridView.isCurrentItem
                                 onActivated: launcher.applet.run(GridView.view.model, index)
                                 onMenuRequested: (x, y) => launcher.openMenu(pinTile, GridView.view.model, index, model, x, y)
@@ -456,6 +457,7 @@ Item {
                                 text: model.display ?? ""
                                 subtitle: model.description ?? ""
                                 icon: model.decoration
+                                dragUrl: model.url ?? ""
                                 current: GridView.isCurrentItem
                                 onActivated: launcher.applet.run(GridView.view.model, index)
                                 onMenuRequested: (x, y) => launcher.openMenu(recentRow, GridView.view.model, index, model, x, y)
@@ -534,6 +536,7 @@ Item {
                                 height: launcher.tk.listRowHeight
                                 text: model.display ?? ""
                                 icon: model.decoration
+                                dragUrl: model.url ?? ""
                                 current: ListView.isCurrentItem
                                 onActivated: launcher.applet.run(ListView.view.model, index)
                                 onMenuRequested: (x, y) => launcher.openMenu(appRow, ListView.view.model, index, model, x, y)
@@ -590,6 +593,7 @@ Item {
                             text: model.display ?? ""
                             subtitle: model.description ?? ""
                             icon: model.decoration
+                            dragUrl: model.url ?? ""
                             current: ListView.isCurrentItem
                             onActivated: launcher.applet.run(ListView.view.model, index)
                             onMenuRequested: (x, y) => launcher.openMenu(resultRow, ListView.view.model, index, model, x, y)
