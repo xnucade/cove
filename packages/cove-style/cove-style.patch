@@ -158,7 +158,7 @@ index 5307c08..3f35536 100644
      BoxShadowRenderer shadowRenderer;
      shadowRenderer.setBorderRadius(frameRadius);
 diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
-index f0d4dfe..17d539e 100644
+index f0d4dfe..6000af1 100644
 --- a/kstyle/breezestyle.cpp
 +++ b/kstyle/breezestyle.cpp
 @@ -416,6 +416,7 @@ void Style::polish(QWidget *widget)
@@ -169,7 +169,50 @@ index f0d4dfe..17d539e 100644
  
          if (_helper->hasAlphaChannel(widget) && StyleConfigData::menuOpacity() < 100) {
              _blurHelper->registerWidget(widget->window());
-@@ -1328,12 +1329,7 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
+@@ -498,6 +499,29 @@ void Style::polish(QWidget *widget)
+         }
+     }
+ 
++    // Cove: the file manager. The sidebar sits on the window surface and the files on a rounded
++    // card inset from the window edges (painted in eventFilter; the gaps are set on Show).
++    if (widget->inherits("KItemListContainer")) {
++        addEventFilter(widget);
++        if (auto area = qobject_cast<QAbstractScrollArea *>(widget); area && area->viewport()) {
++            // the container's viewport is itself a QGraphicsView with a viewport of its own
++            area->viewport()->setAutoFillBackground(false);
++            addEventFilter(area->viewport()); // clipped to the card's shape on resize
++            if (auto inner = qobject_cast<QAbstractScrollArea *>(area->viewport()); inner && inner->viewport()) {
++                inner->viewport()->setAutoFillBackground(false);
++            }
++        }
++    } else if (widget->inherits("PlacesPanel")) {
++        if (auto viewport = static_cast<QAbstractScrollArea *>(widget)->viewport()) {
++            viewport->setAutoFillBackground(false);
++        }
++        // keep the selection pill off the window edge, as far as the card sits from the sidebar
++        struct ScrollAreaMargins : QAbstractScrollArea {
++            using QAbstractScrollArea::setViewportMargins;
++        };
++        static_cast<ScrollAreaMargins *>(static_cast<QAbstractScrollArea *>(widget))->setViewportMargins(Cove::FilesCardGap, 0, 0, 0);
++    }
++
+     // base class polishing
+     ParentStyleClass::polish(widget);
+ }
+@@ -1273,6 +1297,12 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+     case PE_FrameLineEdit:
+         fcn = &Style::drawFrameLineEditPrimitive;
+         break;
++    case PE_PanelLineEdit:
++        // Cove: the path bar's panel (see drawFrameLineEditPrimitive)
++        if (widget && widget->inherits("KUrlNavigator")) {
++            fcn = &Style::drawFrameLineEditPrimitive;
++        }
++        break;
+     case PE_FrameMenu:
+         fcn = &Style::drawFrameMenuPrimitive;
+         break;
+@@ -1328,12 +1358,7 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
          auto rect = _toolsAreaManager->toolsAreaRect(*mw);
  
          if (rect.height() == 0) {
@@ -183,7 +226,7 @@ index f0d4dfe..17d539e 100644
              painter->restore();
              return true;
          }
-@@ -1390,8 +1386,7 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
+@@ -1390,8 +1415,7 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
              }
          }
  
@@ -193,7 +236,7 @@ index f0d4dfe..17d539e 100644
      } else if (widget && widget->inherits("KMultiTabBar")) {
          enum class Position {
              Left,
-@@ -1683,6 +1678,29 @@ bool Style::event(QEvent *e)
+@@ -1683,6 +1707,73 @@ bool Style::event(QEvent *e)
  //_____________________________________________________________________
  bool Style::eventFilter(QObject *object, QEvent *event)
  {
@@ -220,10 +263,54 @@ index f0d4dfe..17d539e 100644
 +        }
 +    }
 +
++    // Cove: the file manager's files are clipped to the card's rounded shape (less its outline),
++    // so column headers, alternate rows and selections never cover its corners
++    if ((event->type() == QEvent::Resize || event->type() == QEvent::Move) && object->inherits("KItemListContainerViewport")) {
++        auto viewport = static_cast<QWidget *>(object);
++        if (auto card = viewport->parentWidget()) {
++            const QRect r = card->rect().adjusted(1, 1, -1, -1);
++            const int radius = Cove::CardRadius - 1, d = 2 * radius;
++            QRegion region(r.adjusted(radius, 0, -radius, 0));
++            region += r.adjusted(0, radius, 0, -radius);
++            region += QRegion(QRect(r.left(), r.top(), d, d), QRegion::Ellipse);
++            region += QRegion(QRect(r.right() - d + 1, r.top(), d, d), QRegion::Ellipse);
++            region += QRegion(QRect(r.left(), r.bottom() - d + 1, d, d), QRegion::Ellipse);
++            region += QRegion(QRect(r.right() - d + 1, r.bottom() - d + 1, d, d), QRegion::Ellipse);
++            viewport->setMask(region.translated(-viewport->pos()) & viewport->rect());
++        }
++        return false;
++    }
++
++    // Cove: the file manager's card (see polish)
++    if ((event->type() == QEvent::Paint || event->type() == QEvent::Show) && object->inherits("KItemListContainer")) {
++        auto widget = static_cast<QWidget *>(object);
++        if (event->type() == QEvent::Show) {
++            // inset the card from the window edges; the toolbar above already leaves room
++            if (auto view = widget->parentWidget(); view && view->inherits("DolphinView") && view->layout()) {
++                view->layout()->setContentsMargins(Cove::FilesCardGap, 0, Cove::FilesCardGap, Cove::FilesCardGap);
++            }
++        } else {
++            // Dolphin tints the viewport's background (translucent for the inactive half of a
++            // split view); the viewport no longer fills, so the card carries that colour
++            QPainter painter(widget);
++            painter.setRenderHint(QPainter::Antialiasing);
++            const auto &palette = widget->palette();
++            auto fill = palette.color(QPalette::Base);
++            if (auto viewport = static_cast<QAbstractScrollArea *>(widget)->viewport()) {
++                fill = viewport->palette().color(viewport->backgroundRole());
++            }
++            const QRectF rect = QRectF(widget->rect()).adjusted(0.5, 0.5, -0.5, -0.5);
++            painter.setPen(_helper->alphaColor(palette.color(QPalette::WindowText), Cove::FilesCardOutlineAlpha));
++            painter.setBrush(fill);
++            painter.drawRoundedRect(rect, Cove::CardRadius, Cove::CardRadius);
++            return true; // the card replaces the frame
++        }
++    }
++
      if (auto dockWidget = qobject_cast<QDockWidget *>(object)) {
          return eventFilterDockWidget(dockWidget, event);
      } else if (auto subWindow = qobject_cast<QMdiSubWindow *>(object)) {
-@@ -3640,7 +3658,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
+@@ -3640,7 +3731,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
  
          // add checkbox indicator width
          if (menuItemOption->menuHasCheckableItems) {
@@ -232,7 +319,7 @@ index f0d4dfe..17d539e 100644
          }
  
          // add spacing for accelerator
-@@ -3701,7 +3719,9 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
+@@ -3701,7 +3792,9 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
              h += Metrics::MenuItem_MarginHeight; // extra top padding
          }
  
@@ -243,7 +330,30 @@ index f0d4dfe..17d539e 100644
      }
  
      // for all other cases, return input
-@@ -4715,7 +4735,7 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
+@@ -3980,6 +4073,22 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
+     const auto &palette(option->palette);
+     const auto &rect(option->rect);
+ 
++    // Cove: the path bar (KUrlNavigator draws its crumbs on a line edit panel) is a soft pill,
++    // a touch stronger on hover, with a thin accent ring while its view is the active one
++    if (widget && widget->inherits("KUrlNavigator")) {
++        const bool mouseOver(option->state & State_MouseOver);
++        const auto text = palette.color(QPalette::WindowText);
++        painter->setRenderHint(QPainter::Antialiasing);
++        if (option->state & State_HasFocus) {
++            painter->setPen(QPen(_helper->alphaColor(palette.color(QPalette::Highlight), 0.6), 1));
++        } else {
++            painter->setPen(Qt::NoPen);
++        }
++        painter->setBrush(_helper->alphaColor(text, Cove::PathAlpha + (mouseOver ? Cove::ButtonHoverMix : 0.0)));
++        painter->drawRoundedRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5), Cove::ControlRadius, Cove::ControlRadius);
++        return true;
++    }
++
+     if (widget) {
+         const auto borders = widget->property(PropertyNames::bordersSides);
+         if (borders.isValid()) {
+@@ -4715,7 +4824,7 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
              painter->setCompositionMode(QPainter::CompositionMode_Source);
          }
          background.setAlphaF(StyleConfigData::menuOpacity() / 100.0);
@@ -252,7 +362,30 @@ index f0d4dfe..17d539e 100644
      }
  
      _helper->renderMenuFrame(painter, option->rect, background, outline, hasAlpha, seamlessEdges);
-@@ -5361,6 +5381,15 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
+@@ -5295,7 +5404,10 @@ bool Style::drawIndicatorBranchPrimitive(const QStyleOption *option, QPainter *p
+ 
+ bool Style::drawDockWidgetResizeHandlePrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
+ {
+-    Q_UNUSED(widget);
++    // Cove: the file manager's sidebar is separated from its files card by the card gap
++    if (widget && widget->window()->inherits("DolphinMainWindow")) {
++        return true;
++    }
+ 
+     painter->setBrush(_helper->separatorColor(option->palette));
+     painter->setPen(Qt::NoPen);
+@@ -5309,6 +5421,10 @@ bool Style::drawPanelStatusBarPrimitive(const QStyleOption *option, QPainter *pa
+     if (widget && !widget->property("_breeze_statusbar_separator").toBool() && widget->parent() && !widget->parent()->inherits("QMainWindow")) {
+         return true;
+     }
++    // Cove: the file manager's status bar sits under the files card, whose edge separates them
++    if (widget && widget->window()->inherits("DolphinMainWindow")) {
++        return true;
++    }
+     auto rect(option->rect);
+     const auto color(_helper->separatorColor(option->palette));
+     const auto size = pixelMetric(QStyle::PM_SplitterWidth, option, widget);
+@@ -5361,6 +5477,15 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
          textRole = QPalette::ButtonText;
      }
  
@@ -268,7 +401,7 @@ index f0d4dfe..17d539e 100644
      // menu arrow
      if (buttonOption->features & QStyleOptionButton::HasMenu) {
          // define rect
-@@ -5374,7 +5403,7 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
+@@ -5374,7 +5499,7 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
          arrowRect = visualRect(option, arrowRect);
  
          // define color
@@ -277,7 +410,7 @@ index f0d4dfe..17d539e 100644
          _helper->renderArrow(painter, arrowRect, arrowColor, ArrowDown);
      }
  
-@@ -5434,13 +5463,13 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
+@@ -5434,13 +5559,13 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
          }
  
          const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
@@ -293,7 +426,7 @@ index f0d4dfe..17d539e 100644
      }
  
      return true;
-@@ -5848,7 +5877,11 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
+@@ -5848,7 +5973,11 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
  
      // copy rect and palette
      const auto &rect(option->rect);
@@ -306,7 +439,7 @@ index f0d4dfe..17d539e 100644
  
      // store state
      const State &state(option->state);
-@@ -5869,11 +5902,16 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
+@@ -5869,11 +5998,16 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
              color = _helper->hoverColor(palette);
          }
  
@@ -325,7 +458,7 @@ index f0d4dfe..17d539e 100644
      }
  
      /*
-@@ -5963,7 +6001,17 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -5963,7 +6097,17 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
      // but with width set to the widest menu item width.
      // see QMenuPrivate::updateActionRects()
      const auto &rect = option->rect;
@@ -344,7 +477,7 @@ index f0d4dfe..17d539e 100644
  
      // store state
      const State &state = option->state;
-@@ -5977,11 +6025,10 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -5977,11 +6121,10 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
      if (menuItemOption->menuItemType == QStyleOptionMenuItem::Separator) {
          auto contentsRect = rect.adjusted(Metrics::MenuItem_MarginWidth, 0,
                                           -Metrics::MenuItem_MarginWidth, 0);
@@ -360,7 +493,7 @@ index f0d4dfe..17d539e 100644
          }
  
          if (!menuItemOption->text.isEmpty()) { // icon is ignored on purpose
-@@ -6017,36 +6064,15 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6017,36 +6160,15 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          return true;
      }
  
@@ -406,7 +539,7 @@ index f0d4dfe..17d539e 100644
      }
  
      // get rect available for contents
-@@ -6058,28 +6084,37 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6058,28 +6180,37 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
      QRect checkBoxRect;
      if (menuItemOption->menuHasCheckableItems) {
          checkBoxRect = QRect(contentsRect.left() - Metrics::MenuItem_TextLeftMargin,
@@ -421,9 +554,7 @@ index f0d4dfe..17d539e 100644
  
 -    // render checkbox indicator
 -    if (menuItemOption->checkType == QStyleOptionMenuItem::NonExclusive) {
-+    // Cove: checked items show a tick (or a dot for exclusive choices); unchecked ones show nothing
-+    if (menuItemOption->checkType != QStyleOptionMenuItem::NotCheckable && menuItemOption->checked) {
-         checkBoxRect = visualRect(option, checkBoxRect);
+-        checkBoxRect = visualRect(option, checkBoxRect);
 -
 -        // checkbox state
 -
@@ -432,7 +563,9 @@ index f0d4dfe..17d539e 100644
 -        _helper->renderCheckBox(painter, checkBoxRect, palette, selected, state, state, false, sunken);
 -
 -    } else if (menuItemOption->checkType == QStyleOptionMenuItem::Exclusive) {
--        checkBoxRect = visualRect(option, checkBoxRect);
++    // Cove: checked items show a tick (or a dot for exclusive choices); unchecked ones show nothing
++    if (menuItemOption->checkType != QStyleOptionMenuItem::NotCheckable && menuItemOption->checked) {
+         checkBoxRect = visualRect(option, checkBoxRect);
 -
 -        const bool active(menuItemOption->checked);
 -        _helper->renderRadioButtonBackground(painter, checkBoxRect, palette, active ? RadioOn : RadioOff, false, sunken);
@@ -462,7 +595,7 @@ index f0d4dfe..17d539e 100644
      }
  
      // icon
-@@ -6107,7 +6142,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6107,7 +6238,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          // icon mode
          QIcon::Mode mode;
          if (enabled) {
@@ -471,7 +604,7 @@ index f0d4dfe..17d539e 100644
          } else {
              mode = QIcon::Disabled;
          }
-@@ -6115,7 +6150,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6115,7 +6246,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          // icon state
          const QIcon::State iconState(sunken ? QIcon::On : QIcon::Off);
          const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
@@ -480,7 +613,7 @@ index f0d4dfe..17d539e 100644
          drawItemPixmap(painter, iconRect, Qt::AlignCenter, pixmap);
      }
  
-@@ -6134,7 +6169,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6134,7 +6265,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          const ArrowOrientation orientation(reverseLayout ? ArrowLeft : ArrowRight);
  
          // color
@@ -489,7 +622,7 @@ index f0d4dfe..17d539e 100644
  
          // render
          _helper->renderArrow(painter, arrowRect, arrowColor, orientation);
-@@ -6152,7 +6187,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6152,7 +6283,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          painter->setFont(menuItemOption->font);
  
          // color role
@@ -498,7 +631,7 @@ index f0d4dfe..17d539e 100644
  
          // locate accelerator and render
          const int tabPosition(text.indexOf(QLatin1Char('\t')));
-@@ -6161,7 +6196,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6161,7 +6292,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
              QString accelerator(text.mid(tabPosition + 1));
              text = text.left(tabPosition);
              painter->save();
@@ -507,6 +640,39 @@ index f0d4dfe..17d539e 100644
              drawItemText(painter, textRect, textFlags, palette, enabled, accelerator, role);
              painter->restore();
          }
+@@ -6839,6 +6970,20 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
+         color = normal;
+     }
+ 
++    // Cove: the file manager's column header sits on the files card, with only a hover tint
++    if (widget && widget->window()->inherits("DolphinMainWindow")) {
++        const auto text = palette.color(QPalette::WindowText);
++        if (sunken) {
++            color = _helper->alphaColor(_helper->focusColor(palette), Cove::TileSelectedAlpha);
++        } else if (animated) {
++            color = _helper->alphaColor(text, Cove::FlatHoverAlpha * opacity);
++        } else if (mouseOver) {
++            color = _helper->alphaColor(text, Cove::FlatHoverAlpha);
++        } else {
++            color = Qt::transparent;
++        }
++    }
++
+     painter->setRenderHint(QPainter::Antialiasing, false);
+     painter->setBrush(color);
+     painter->setPen(Qt::NoPen);
+@@ -8224,7 +8369,10 @@ bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPain
+         separatorRect = alignedRect(option->direction, Qt::AlignLeft, QSize(PenWidth::Frame, option->rect.height()), option->rect);
+     }
+ 
+-    _helper->renderScrollBarBorder(painter, separatorRect, _helper->alphaColor(option->palette.color(QPalette::Text), _helper->frameIntensityBias()));
++    // Cove: the file manager's scroll bars float on the files card and the sidebar, unlined
++    if (!(widget && widget->window()->inherits("DolphinMainWindow"))) {
++        _helper->renderScrollBarBorder(painter, separatorRect, _helper->alphaColor(option->palette.color(QPalette::Text), _helper->frameIntensityBias()));
++    }
+ 
+     // call base class primitive
+     ParentStyleClass::drawComplexControl(CC_ScrollBar, option, painter, widget);
 diff --git a/kstyle/breezestyleplugin.cpp b/kstyle/breezestyleplugin.cpp
 index 0b9cd7d..f1076f4 100644
 --- a/kstyle/breezestyleplugin.cpp

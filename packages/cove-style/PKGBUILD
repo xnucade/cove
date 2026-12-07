@@ -4,7 +4,8 @@
 # menus, an exact-accent pill, ticks and dots instead of empty checkboxes, inset separators and
 # quieter shortcuts, the rounded pill on menu bar titles; rounder controls, buttons with a quiet
 # outline and an accent-filled default button, soft tiles on toolbar buttons under the pointer,
-# and no line between the title bar and the window. Sizes and alphas come from
+# and no line between the title bar and the window; in Files (Dolphin), the sidebar on the window
+# surface, the files on a rounded card and a soft path bar. Sizes and alphas come from
 # design/tokens.json through kstyle/covemetrics.h (COVE_GENERATED, set by scripts/build.sh).
 # It loads as the style "Cove" (cove6.so) next to Breeze and reads the same ~/.config/breezerc.
 # If it ever fails to load, Plasma falls back to Breeze. Rebuild when breeze changes version.

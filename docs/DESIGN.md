@@ -92,6 +92,14 @@ image on their own.
   list that doesn't have focus (a sidebar next to the files). Plasma stores a washed-out
   selection whenever an accent is set, so `cove-accent-selection` rewrites it after every
   colour change (see `cove-theme-sync` below).
+- **Files** (Dolphin, `files.*`): the sidebar sits on the window surface with no divider, its
+  selection pill kept `files.cardGap` off the window edge. The files sit on a rounded card
+  (`radius.card`, the view colour, a hairline) inset `files.cardGap` from the sidebar and the
+  window edges; everything in it is clipped to that shape, so column headers (no fill of their
+  own, a tint under the pointer) and rows never square its corners. In a split view the inactive
+  half's card is translucent. The path bar is a soft pill (`files.pathAlpha`, `radius.control`)
+  with a thin accent ring on the active half of a split. Scroll bars float with no line, the
+  status bar runs under the card, and the toolbar is icons only (`/etc/xdg/dolphinrc`).
 - **Terminal**: Konsole with JetBrains Mono, 12 px padding and a faint glass (`glass.terminalOpacity`),
   the one content surface allowed to blur. New windows follow light / dark mode
   (`cove-terminal-theme`, run with `cove-accent-selection` by `cove-theme-sync`, a user path

@@ -2,6 +2,22 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Files: card layout drawn by the widget style (M3+)
+The user asked for a more modern file manager. Dolphin has no theming of its own beyond the
+widget style and its settings, so the Cove style recognises Dolphin's classes by name
+(`KItemListContainer`, `PlacesPanel`, `KUrlNavigator`, `DolphinMainWindow`) and draws the card
+layout itself, with no Dolphin fork. Details that aren't obvious:
+- Dolphin turns the files view's frame off whenever the style gives it a width, so the card is
+  painted in place of the frame and the gaps are the view's layout margins, set when the view
+  is shown.
+- The view's viewport no longer fills; the card takes the colour Dolphin gives the viewport, so
+  the dimmed inactive half of a split view still works. The viewport gets a rounded mask
+  (aliased, but it only cuts content that sits under the card's anti-aliased edge).
+- The path bar is KIO's own line-edit panel (`PE_PanelLineEdit` on `KUrlNavigator`), restyled;
+  it applies to the file dialogs' path bars too.
+- Places icons stay the icon theme's colour icons: device entries come from Solid and can't be
+  swapped for symbolic ones, and a half-monochrome sidebar looked worse.
+
 ## Windows as one surface, controls in a capsule, accent selections (M3+)
 A closer pass at the LunariaOS look the user pointed at.
 - **Title bar = window colour.** The scheme's Header colour and the decoration both use the
