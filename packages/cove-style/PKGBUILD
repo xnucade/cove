@@ -1,0 +1,53 @@
+# Maintainer: Cove <https://github.com/xnucade/cove>
+# Cove's application style: Breeze's widget style (same release as the breeze package) with
+# Cove's menus. cove-style.patch changes only kstyle/: floating, fully rounded glass menus, an
+# exact-accent pill, ticks and dots instead of empty checkboxes, inset separators and quieter
+# shortcuts, plus the rounded pill on menu bar titles. Sizes and alphas come from
+# design/tokens.json through kstyle/covemetrics.h (COVE_GENERATED, set by scripts/build.sh).
+# It loads as the style "Cove" (cove6.so) next to Breeze and reads the same ~/.config/breezerc.
+# If it ever fails to load, Plasma falls back to Breeze. Rebuild when breeze changes version.
+source "${COVE_CONF:-${startdir}/../../cove.conf}"
+
+pkgname=cove-style
+_breezever=6.8.3
+pkgver=${COVE_VERSION}
+pkgrel=1
+pkgdesc="Cove application style (Breeze with Cove's menus)"
+arch=('x86_64')
+url="${COVE_HOME_URL}"
+license=('GPL-2.0-or-later')
+depends=('breeze' 'frameworkintegration' 'kcolorscheme' 'kconfig' 'kcoreaddons' 'kguiaddons'
+         'ki18n' 'kiconthemes' 'kwindowsystem' 'qt6-base' 'qt6-declarative' 'qt6-svg')
+makedepends=('cmake' 'extra-cmake-modules' 'ninja')
+options=('!debug')
+source=("https://download.kde.org/stable/plasma/${_breezever}/breeze-${_breezever}.tar.xz"
+        "cove-style.patch"
+        "cove.themerc")
+sha256sums=('1d47a61f9f397f212d7a23d7ed7a7289b026757a050610304bb945dc067937e2'
+            'SKIP'
+            'SKIP')
+
+prepare() {
+    : "${COVE_GENERATED:?set by scripts/build.sh}"
+    cd "breeze-${_breezever}"
+    patch -Np1 -i "${srcdir}/cove-style.patch"
+    install -m644 "${COVE_GENERATED}/kstyle/covemetrics.h" kstyle/
+}
+
+build() {
+    cmake -B build -S "breeze-${_breezever}" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DBUILD_QT5=OFF \
+        -DBUILD_TESTING=OFF \
+        -DBUILD_CURSOR=OFF \
+        -DWITH_DECORATIONS=OFF \
+        -DWITH_WALLPAPERS=OFF
+    # Only the style plugin; Breeze's settings page, colours and the rest come from breeze.
+    ninja -C build breeze6
+}
+
+package() {
+    install -Dm755 build/bin/breeze6.so "${pkgdir}/usr/lib/qt6/plugins/styles/cove6.so"
+    install -Dm644 cove.themerc "${pkgdir}/usr/share/kstyle/themes/cove.themerc"
+}

@@ -2,6 +2,23 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Our own application style for menus: patched Breeze (M3+)
+Breeze draws menus as square-topped boxes glued to the top bar, empty checkboxes on unchecked
+items, an outlined highlight and full-width separators, and none of that is configurable. The
+top bar's menus are plain QMenus inside plasmashell, so only the widget style can change them;
+Kvantum was ruled out earlier (app style = tuned Breeze). `cove-style` builds Breeze's style
+from the same release with one patch (`packages/cove-style/cove-style.patch`, kstyle only) and
+installs it as a separate style, "Cove", so the `breeze` package stays untouched and Plasma
+falls back to Breeze if it ever fails to load. Measurements come from the tokens through a
+generated header. Notes:
+- The Plasma menu bar marks menu edges touching the bar as "seamless" (square). Cove ignores
+  that and moves the menu `menu.barGap` px away from the bar instead, so it floats.
+- With an accent set, Plasma stores the selection colour as the accent at 70 % over the view
+  background with black text. Menus use the exact accent (the focus colour) with white or
+  black text by luminance, and hand that palette to the icon loader so monochrome icons match.
+  Selections in apps keep Plasma's softer colour.
+- It must be rebuilt whenever `breeze` changes version (same rule as the compiled KWin effects).
+
 ## Our own Plasma Style instead of Breeze's (M3+)
 Breeze's panel and popup frames are nearly opaque with 6 px corners, so the blur barely showed
 and popups looked like flat boxes. A generated Plasma Style lets the tokens set tint, radius,

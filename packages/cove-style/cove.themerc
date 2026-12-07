@@ -1,0 +1,7 @@
+[Misc]
+Name=Cove
+Comment=Cove's application style: Breeze with floating glass menus
+ConfigPage=kstyle_config/breezestyleconfig
+
+[KDE]
+WidgetStyle=Cove

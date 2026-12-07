@@ -21,7 +21,8 @@ turns it into everything Cove ships:
 | `grub/cove` | boot menu (shown when Shift/Esc is held) |
 | `konsole/` | terminal colours + Cove profile |
 | `qml/CoveTokens.js` | every QML surface Cove writes (installer, welcome, About, Appearance) |
-| `settings/` | `/etc/xdg` defaults: KWin effects + glass, cursors, Breeze tuning, lock screen, SDDM |
+| `settings/` | `/etc/xdg` defaults: KWin effects + glass, cursors, application style tuning, lock screen, SDDM |
+| `kstyle/covemetrics.h` | menu sizes and alphas for the Cove application style (`cove-style`) |
 | `calamares/stylesheet.qss` | installer widgets |
 | `wallpapers/<Id>` | five procedural 5120×2880 wallpapers with dark variants |
 | `sounds/cove` | quiet procedural sound theme |
@@ -85,6 +86,14 @@ image on their own.
 - **Glass** (`glass.*`): Better Blur DX replaces KWin's blur. Panels, the dock, menus and
   popups get a frosted blur with a little noise and extra saturation, plus a soft concave
   "liquid" refraction at the edges. Menus are 80 % opaque (`breezerc`) so the glass shows.
+- **Menus** (`menu.*`, `radius.menu`, `radius.menuItem`): drawn by the Cove application style
+  (`packages/cove-style`, Breeze with Cove's menus). Every menu, including the top bar's, floats
+  `menu.barGap` px clear of what opened it with all corners rounded, a hairline outline
+  (`glass.hairline`) and the glass behind it. The highlighted item is a solid accent pill with
+  white text and icons; checked items show a tick (or a dot for one-of-many), unchecked items
+  show nothing; separators are inset and faint (`menu.separatorAlpha`); shortcuts are quieter
+  than labels (`menu.shortcutOpacity`). Menu titles in the top bar get the same rounded pill
+  (`widgets/menubaritem` in the Plasma Style; hover at `menu.barHoverAlpha`).
 - **Plasma Style "Cove"** (`plasma/desktoptheme/cove`, generated): the shapes behind the glass.
   Panels `radius.panel`, popups `radius.popup`, tooltips `radius.tooltip`, each with a rounded
   blur mask, a hairline, a faint white sheen along the top edge and a soft shadow
