@@ -1018,6 +1018,5 @@ Window {
     LauncherWindow {
         id: launcher
         dock: dock
-        anchorItem: gridButton
     }
 }

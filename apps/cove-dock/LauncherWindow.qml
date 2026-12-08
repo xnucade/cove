@@ -1,7 +1,7 @@
 // The dock's app grid: Cove's launcher card (Launcher.qml from the launcher widget, the same card as
 // the top bar's logo menu, so pins and looks are shared) in a window of its own over the whole
-// screen. The card opens just past the dock's grid button; clicking anywhere outside it, pressing
-// Escape or running something closes it. The card stands in for the widget, so this window gives it
+// screen. The card opens flush with the dock, lined up with its leading edge; clicking anywhere
+// outside it, pressing Escape or running something closes it. The card stands in for the widget, so this window gives it
 // what the widget would: Plasma's launcher models (Kicker), the search text and an "expanded" flag.
 pragma ComponentBehavior: Bound
 
@@ -16,7 +16,6 @@ Window {
     id: win
 
     property Item dock
-    property Item anchorItem
 
     function toggle() {
         host.expanded = !host.expanded;
@@ -151,12 +150,14 @@ Window {
         readonly property real cardWidth: launcher ? launcher.cardWidth : 0
         readonly property real cardHeight: launcher ? launcher.cardHeight : 0
 
-        // Just past the grid button, centred on it, kept on screen. The dock's window sits against
-        // the screen's far edge along the dock (see Main.qml), so its coordinates are offset here.
-        readonly property real from: win.dock ? win.dock.gap + win.dock.thickness + win.dock.tk.labelGap : 0
-        readonly property real centre: win.anchorItem && win.dock
-                                       ? win.anchorItem.centre + (win.dock.vertical ? win.height - win.dock.height : win.width - win.dock.width)
-                                       : 0
+        // Flush with the dock: its leading edge lines up with the glass's leading edge (where the
+        // grid button is), and it stands off the glass by the same gap the glass keeps from the
+        // screen edge. Kept on screen. The dock's window sits against the screen's far edge along
+        // the dock (see Main.qml), so its coordinates are offset here.
+        readonly property real from: win.dock ? 2 * win.dock.gap + win.dock.thickness : 0
+        readonly property real start: win.dock
+                                      ? win.dock.baseStart + (win.dock.vertical ? win.height - win.dock.height : win.width - win.dock.width)
+                                      : 0
         function clampAlong(start, len, size) {
             return Math.round(Math.max(Kirigami.Units.largeSpacing, Math.min(size - len - Kirigami.Units.largeSpacing, start)));
         }
@@ -164,8 +165,8 @@ Window {
 
         width: cardWidth
         height: cardHeight
-        x: edge === "left" ? from : edge === "right" ? win.width - from - width : clampAlong(centre - width / 2, width, win.width)
-        y: edge === "bottom" ? win.height - from - height : clampAlong(centre - height / 2, height, win.height)
+        x: edge === "left" ? from : edge === "right" ? win.width - from - width : clampAlong(start, width, win.width)
+        y: edge === "bottom" ? win.height - from - height : clampAlong(start, height, win.height)
 
         // Opens with a short rise out of the dock.
         property real shownAmount: 1
