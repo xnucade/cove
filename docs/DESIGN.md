@@ -166,6 +166,8 @@ image on their own.
   Papirus / Papirus-Dark, following the Global Theme (`design/coveicons.py`). It carries:
   - the dock's apps as rounded tiles: a two-tone gradient per app (`appIcons.*`), a soft sheen
     and lip, a faint wave from the logo along the foot, and a white glyph;
+  - the apps Cove installs but doesn't pin (Gwenview, Haruna, Spectacle, Ark, Info Center,
+    KWrite) in the same tiles, so the app grid matches the dock;
   - Trash (empty and full) in the same tile;
   - folders in the accent colour, so they follow the accent chosen in Appearance, each with a
     white glyph (Home, Desktop, Documents, Downloads, Music, Pictures, Videos, Templates,

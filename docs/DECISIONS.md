@@ -6,7 +6,8 @@ Short records of choices that aren't obvious from the code. Newest first.
 Papirus, Tela Circle and Colloid were compared on the live machine: under Cove's layer the dock
 looked almost the same with each, and only Files changed. The user chose to draw our own rather
 than swap the base. `design/coveicons.py` draws the dock's apps (Files, Terminal, Discover,
-Kate, Elisa, Appearance, Settings) as gradient tiles with a faint wave from the logo along the
+Kate, Elisa, Appearance, Settings) and the apps Cove installs but doesn't pin (Gwenview,
+Haruna, Spectacle, Ark, Info Center, KWrite) as gradient tiles with a faint wave from the logo along the
 foot, Trash in the same tile, and the folders in the accent colour through KDE's
 `ColorScheme-Accent` stylesheet class (as Breeze does), so they follow the accent picked in
 Appearance. Papirus still supplies every other icon. Plain SVG only (no filters, masks or clip

@@ -3,7 +3,8 @@
 Drawn on a 64-unit grid as plain SVG that Qt's renderer (QtSvg) and librsvg both draw the same:
 no filters, masks or clip paths. Every app is a rounded tile with a two-tone gradient from
 tokens.json (appIcons), a faint wave from Cove's logo along its foot, and a white glyph.
-Folders are drawn in the accent colour through KDE's "current-color-scheme" stylesheet
+The apps Cove installs but doesn't pin (Gwenview, Haruna, Spectacle, Ark, Info Center,
+KWrite) get tiles too, so the app grid matches the dock. Folders are drawn in the accent colour through KDE's "current-color-scheme" stylesheet
 (ColorScheme-Accent), so they follow the accent chosen in Appearance, as Breeze's folders do.
 
 icon_files(t) returns {(directory, icon name): svg text}; generate.py writes them into both
@@ -126,6 +127,47 @@ def glyph_settings(c) -> str:
     return f'  <path d="{gear(32, 31.5, 16.5, 12, 5.2)}" {WHITE} fill-rule="evenodd"/>\n'
 
 
+def glyph_images(c) -> str:
+    frame = _stroke("M21 19 h22 a4 4 0 0 1 4 4 v18 a4 4 0 0 1 -4 4 h-22 a4 4 0 0 1 -4 -4 v-18 a4 4 0 0 1 4 -4 Z", 3.6)
+    hills = _fill("M20.5 41.5 L28 32 L33 37.6 L36.2 34.4 L43.5 41.5 Z")
+    sun = '  <circle cx="37.5" cy="26.5" r="3.2" fill="#ffffff"/>\n'
+    return frame + hills + sun
+
+
+def glyph_video(c) -> str:
+    return (
+        f'  <path d="M26 20.5 L45 32 L26 43.5 Z" {WHITE} stroke="#ffffff" stroke-width="4.5" '
+        'stroke-linejoin="round"/>\n'
+    )
+
+
+def glyph_screenshot(c) -> str:
+    corners = _stroke(
+        "M17.5 26 V22 a4 4 0 0 1 4 -4 H26 M38 18 h4.5 a4 4 0 0 1 4 4 V26 "
+        "M46.5 38 v4 a4 4 0 0 1 -4 4 H38 M26 46 h-4.5 a4 4 0 0 1 -4 -4 V38",
+        4,
+    )
+    return corners + '  <circle cx="32" cy="32" r="5.5" fill="#ffffff"/>\n'
+
+
+def glyph_archive(c) -> str:
+    lid = _fill("M17 21 a3 3 0 0 1 3 -3 h24 a3 3 0 0 1 3 3 v4 a2 2 0 0 1 -2 2 h-26 a2 2 0 0 1 -2 -2 Z")
+    body = _fill("M19.5 29.5 h25 v13 a4 4 0 0 1 -4 4 h-17 a4 4 0 0 1 -4 -4 Z")
+    return lid + body + _stroke("M28.5 35 H35.5", 3.6, c[1])
+
+
+def glyph_info(c) -> str:
+    ring = '  <circle cx="32" cy="32" r="14" fill="none" stroke="#ffffff" stroke-width="4"/>\n'
+    dot = '  <circle cx="32" cy="25.2" r="2.7" fill="#ffffff"/>\n'
+    return ring + dot + _stroke("M32 31 V39.5", 4.4)
+
+
+def glyph_page(c) -> str:
+    page = _fill("M21 20 a3 3 0 0 1 3 -3 h11 l8 8 v19 a3 3 0 0 1 -3 3 h-16 a3 3 0 0 1 -3 -3 Z")
+    fold = f'  <path d="M35 17 v5 a3 3 0 0 0 3 3 h5" fill="none" stroke="{c[1]}" stroke-opacity="0.45" stroke-width="2"/>\n'
+    return page + fold + _stroke("M26 31 H38 M26 36.5 H38 M26 42 H33", 2.6, c[1])
+
+
 def glyph_trash(c, full: bool = False) -> str:
     body = "M21.5 27 h21 l-1.6 17.8 a3.5 3.5 0 0 1 -3.5 3.2 h-10.8 a3.5 3.5 0 0 1 -3.5 -3.2 Z"
     ribs = _stroke("M28.5 31.5 V43 M35.5 31.5 V43", 2.6, c[1])
@@ -212,6 +254,13 @@ APPS = {
     "music": (glyph_music, ["elisa", "org.kde.elisa"]),
     "appearance": (glyph_appearance, ["org.cove.appearance"]),
     "settings": (glyph_settings, ["org.cove.settings"]),
+    # Apps Cove installs that aren't pinned, so the app grid matches the dock.
+    "images": (glyph_images, ["gwenview", "org.kde.gwenview"]),
+    "video": (glyph_video, ["haruna", "org.kde.haruna"]),
+    "screenshot": (glyph_screenshot, ["spectacle", "org.kde.spectacle"]),
+    "archive": (glyph_archive, ["ark", "org.kde.ark"]),
+    "info": (glyph_info, ["hwinfo", "org.kde.kinfocenter"]),
+    "notes": (glyph_page, ["kwrite", "org.kde.kwrite"]),
 }
 
 # Cove's own apps also go into hicolor, so they keep their icons under any icon theme.
