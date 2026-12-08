@@ -10,7 +10,7 @@ redistribution. Update this file whenever an asset is added.
 | Build scripts, PKGBUILDs | `scripts/`, `packages/` | MIT |
 | archiso profile (derived from archiso `releng`) | `profile/` | GPL-3.0-or-later |
 | Design tokens, generator, templates | `design/` | MIT (code), CC BY-SA 4.0 (design) |
-| Icon layer Cove / Cove-Dark (line chevrons over Papirus) | `cove-themes` (generated) | CC BY-SA 4.0 (original) |
+| Icon layer Cove / Cove-Dark (app, Trash and folder icons, line chevrons; over Papirus) | `cove-themes` (generated) | CC BY-SA 4.0 (original) |
 | Cove logo (generated) | `design/generate.py` → `branding/` | CC BY-SA 4.0 (original) |
 | Colour schemes, window decoration, Plasma Style, Global Themes, login, boot splash, boot menu theme | `cove-themes` (generated) | CC BY-SA 4.0 (original) |
 | Wallpapers Tide, Shoal, Lagoon, Dune, Aurora (procedural, 5120×2880) | `cove-wallpapers` (generated) | CC BY-SA 4.0 (original) |

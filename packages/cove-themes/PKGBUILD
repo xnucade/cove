@@ -1,5 +1,5 @@
 # Maintainer: Cove <https://github.com/xnucade/cove>
-# Cove's look: colour schemes, icon themes (a thin layer over Papirus), window decoration, Global Themes (desktop layout, splash),
+# Cove's look: colour schemes, icon themes (Cove's own apps and folders over Papirus), window decoration, Global Themes (desktop layout, splash),
 # login screen, boot splash, boot menu, terminal colours, sounds. Everything is generated
 # from design/tokens.json by design/generate.py (COVE_GENERATED, set by scripts/build.sh).
 source "${COVE_CONF:-${startdir}/../../cove.conf}"
@@ -27,7 +27,8 @@ package() {
         install -Dm644 "${gen}/aurorae/${t}"/* -t "${share}/aurorae/themes/${t}/"
     done
 
-    # Icon themes: Cove / Cove-Dark inherit Papirus / Papirus-Dark and replace only a few icons.
+    # Icon themes: Cove / Cove-Dark draw the dock's apps, Trash and the folders and inherit the rest
+    # from Papirus / Papirus-Dark.
     install -d "${share}/icons"
     cp -r "${gen}"/icons/Cove* "${share}/icons/"
 

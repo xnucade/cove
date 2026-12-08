@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
     // If the chosen icon theme is missing (or lacks an icon), use Breeze rather than blank
     // icons, as Plasma itself does.
     QIcon::setFallbackThemeName(u"breeze"_s);
-    QApplication::setWindowIcon(QIcon::fromTheme(u"preferences-system"_s));
+    QApplication::setWindowIcon(QIcon::fromTheme(u"org.cove.settings"_s, QIcon::fromTheme(u"preferences-system"_s)));
 
     QCommandLineParser parser;
     parser.setApplicationDescription(u"Cove Settings."_s);

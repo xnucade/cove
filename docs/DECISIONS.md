@@ -2,6 +2,18 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Our own app and folder icons over Papirus (M3+)
+Papirus, Tela Circle and Colloid were compared on the live machine: under Cove's layer the dock
+looked almost the same with each, and only Files changed. The user chose to draw our own rather
+than swap the base. `design/coveicons.py` draws the dock's apps (Files, Terminal, Discover,
+Kate, Elisa, Appearance, Settings) as gradient tiles with a faint wave from the logo along the
+foot, Trash in the same tile, and the folders in the accent colour through KDE's
+`ColorScheme-Accent` stylesheet class (as Breeze does), so they follow the accent picked in
+Appearance. Papirus still supplies every other icon. Plain SVG only (no filters, masks or clip
+paths), since QtSvg draws them. Firefox keeps its own icon (a trademark). Settings and
+Appearance use their own icon names (`org.cove.*`), also in hicolor, so they keep their icons
+under any icon theme.
+
 ## Cove Settings: our own settings window, with KDE's pages behind it (M3+)
 The user found System Settings plain next to Appearance (generic sidebar icons, cramped pages)
 and wanted one app per job. Restyling System Settings isn't possible from outside (its pages

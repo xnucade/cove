@@ -224,6 +224,12 @@ def logo_png(t: dict, size: int, mono: str | None = None):
 def gen_branding(t: dict, out: Path, skip: set) -> None:
     write(out / "branding" / "cove-logo.svg", logo_svg(t))
     write(out / "branding" / "cove-logo-symbolic.svg", logo_symbolic_svg())
+    # Cove's own apps keep their icons under any icon theme (cove-branding puts these in hicolor).
+    import coveicons
+
+    drawn = coveicons.icon_files(t)
+    for icon in coveicons.OWN_APPS:
+        write(out / "branding" / f"{icon}.svg", drawn[("scalable/apps", icon)])
     if "png" in skip:
         return
     for s in (64, 128, 256, 512):
@@ -273,8 +279,13 @@ def chevron_svg(d: str) -> str:
 
 
 def gen_icons(t: dict, out: Path) -> None:
-    """Cove / Cove-Dark: a thin layer over the base icon theme (theme.iconsBase) that only
-    replaces the few icons Cove draws itself; everything else comes from the base."""
+    """Cove / Cove-Dark: a layer over the base icon theme (theme.iconsBase) with the icons Cove
+    draws itself: chevrons, the dock's apps, Trash and the folders (design/coveicons.py).
+    Everything else comes from the base."""
+    import coveicons
+
+    drawn = coveicons.icon_files(t)
+    contexts = {"scalable/apps": "Applications", "scalable/places": "Places", "scalable/mimetypes": "MimeTypes"}
     for mode in ("light", "dark"):
         name = t["theme"]["icons"][mode]
         base = t["theme"]["iconsBase"][mode]
@@ -288,9 +299,9 @@ def gen_icons(t: dict, out: Path) -> None:
                         "Icon Theme",
                         {
                             "Name": "Cove" if mode == "light" else "Cove Dark",
-                            "Comment": f"Cove's icons: {base} with Cove's own chevrons",
+                            "Comment": f"Cove's icons: Cove's own apps, folders and chevrons over {base}",
                             "Inherits": f"{base},{fallback},hicolor",
-                            "Directories": "symbolic/actions",
+                            "Directories": ",".join(["symbolic/actions", *contexts]),
                             # Lets KDE recolour the ColorScheme-Text drawings to the palette.
                             "FollowsColorScheme": "true",
                             "Hidden": "false",
@@ -300,9 +311,15 @@ def gen_icons(t: dict, out: Path) -> None:
                         "symbolic/actions",
                         {"Context": "Actions", "Size": "16", "MinSize": "8", "MaxSize": "512", "Type": "Scalable"},
                     ),
+                    *(
+                        (sub, {"Context": ctx, "Size": "64", "MinSize": "8", "MaxSize": "512", "Type": "Scalable"})
+                        for sub, ctx in contexts.items()
+                    ),
                 ]
             ),
         )
+        for (sub, icon), svg in drawn.items():
+            write(d / sub / f"{icon}.svg", svg)
         for direction, path in CHEVRONS.items():
             svg = chevron_svg(path)
             for icon in (f"arrow-{direction}-symbolic", f"pan-{direction}-symbolic"):

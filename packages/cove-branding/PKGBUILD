@@ -53,6 +53,8 @@ LSB
     install -Dm644 "${gen}/branding/cove-logo.svg" "${icons}/scalable/apps/cove-logo.svg"
     install -Dm644 "${gen}/branding/cove-logo-symbolic.svg" "${icons}/symbolic/apps/cove-logo-symbolic.svg"
     install -Dm644 "${gen}/branding/cove-logo-symbolic.svg" "${icons}/scalable/apps/cove-logo-symbolic.svg"
+    # Cove's own apps (drawn with the rest of Cove's icons), so they show under any icon theme.
+    install -Dm644 "${gen}"/branding/org.cove.*.svg -t "${icons}/scalable/apps/"
     for size in 64 128 256 512; do
         install -Dm644 "${gen}/branding/cove-logo-${size}.png" "${icons}/${size}x${size}/apps/cove-logo.png"
     done

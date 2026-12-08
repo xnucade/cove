@@ -162,10 +162,18 @@ image on their own.
 - **Search**: Meta+Space opens KRunner as a floating box in the centre (Alt+Space still works).
 - **Touchpads**: tap to click and natural scrolling by default.
 - **Fonts**: Inter for the UI, JetBrains Mono for code.
-- **Icons and cursor**: a thin Cove icon layer (`Cove` / `Cove-Dark`, `icons.*` tokens) over
-  Papirus / Papirus-Dark, following the Global Theme. It only carries Cove's own line chevrons
-  (the arrows the status area, menus and lists draw), which follow the colour scheme; every
-  other icon comes from Papirus. Bibata Modern Classic cursor (`theme.*` tokens).
+- **Icons and cursor**: a Cove icon layer (`Cove` / `Cove-Dark`, `icons.*` tokens) over
+  Papirus / Papirus-Dark, following the Global Theme (`design/coveicons.py`). It carries:
+  - the dock's apps as rounded tiles: a two-tone gradient per app (`appIcons.*`), a soft sheen
+    and lip, a faint wave from the logo along the foot, and a white glyph;
+  - Trash (empty and full) in the same tile;
+  - folders in the accent colour, so they follow the accent chosen in Appearance, each with a
+    white glyph (Home, Desktop, Documents, Downloads, Music, Pictures, Videos, Templates,
+    Public, Recent, Favourites);
+  - line chevrons (the arrows the status area, menus and lists draw), which follow the colour
+    scheme.
+
+  Every other icon comes from Papirus. Bibata Modern Classic cursor (`theme.*` tokens).
 
 ## Wallpapers
 
