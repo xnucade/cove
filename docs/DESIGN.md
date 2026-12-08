@@ -78,37 +78,39 @@ image on their own.
   and remaining time, and previous / play-pause / next, all over a wash of the cover colour.
   Middle-click play-pauses. It replaces the status area's media icon (the tray is told it has
   already seen that item, so it isn't added back).
-- **Dock** (`space.dockHeight`, `dock.*`, `apps/cove-dock`): Cove's own dock app, a window of
-  its own above the desktop rather than a Plasma panel, so icons can grow past the glass. A
-  denser glass slab than the top bar (more tint, a brighter hairline and a deeper shadow,
-  `radius.dock`), floating `space.dockGap` above the edge, centred and only as long as its icons.
-  App grid first, a hairline divider, the apps, another divider and the trash last
-  (`dock.endPadding`, `dock.iconGap`, `dock.dividerSpace`). Icons stand on the glass with no tile
-  of their own. Under the pointer the icons magnify (`dock.magnifyScale`, spreading
+- **Dock** (`space.dockHeight`, `dock.*`, `apps/cove-dock`): Cove's own dock app, a window of its
+  own above the desktop rather than a Plasma panel, so icons can grow past the glass. A denser
+  glass slab than the top bar (more tint, a brighter hairline and a deeper shadow,
+  `radius.dock`), floating `space.dockGap` above the edge, centred and only as long as its
+  icons. App grid first, a hairline divider, the apps, another divider and the trash last
+  (`dock.endPadding`, `dock.iconGap`, `dock.dividerSpace`). Icons stand on the glass with no
+  tile of their own. Under the pointer the icons magnify (`dock.magnifyScale`, spreading
   `dock.magnifyRange` icons either side on a cosine falloff, easing over `dock.magnifyMs`); the
   icon under the pointer stays put and the glass grows around it. A running app has a small dot
-  (`dock.dot`, `dock.dotAlpha`) in the glass between the icon and the screen edge (`dock.dotRoom`),
-  red while the app asks for attention. A pressed icon darkens (`dock.pressDarken`), as does one
-  whose menu is open or that files are held over. Hovering shows the name at once in a small glass
-  label past the magnified icon (`dock.labelGap`); rest on a running app for `dock.previewDelay`
-  and the label grows into a card of live window previews (`dock.preview*`, up to
-  `dock.previewMax` side by side, `dock.previewMaxSide` on a side dock): click one to raise it,
-  its close button or a middle-click to close it. An app hops away from the edge (`dock.bounce`,
-  `dock.bounceMs`) until its window appears, once when it's added, and `dock.attentionHops` times
-  when it asks for attention. Click a running app to raise it (again to minimise, which pours the
-  window into its icon with the Magic Lamp effect; a group cycles its windows), middle-click for a
-  new window. Right-click opens a Cove menu: the app's windows, then Open and Remove from Dock for
-  a pin, or New Window, Keep in Dock, Hide and Quit for a running app. Drag an icon along the dock
-  to move it, off the dock or onto the trash to remove it (the label reads "Remove from Dock").
-  Drag an app in from the launcher or a file manager and the icons part where it will land; drop
-  files on an app to open them with it, or on the trash to trash them. The trash fills when it has
-  something in it, opens in Files, and its menu empties it. The app grid opens the launcher card
-  over the dock. The dock dodges windows by default (hides while one overlaps it), or auto-hides,
-  or stays put and keeps windows clear of it; hidden, it slides into the edge
-  (`dock.hideDelay`, `dock.hideMs`) and comes back when the pointer or a drag reaches the edge
-  (`dock.edgeStrip`). Pins and settings live in `covedockrc` (`Launchers`, `Size`, `Position`
-  bottom/left/right, `Hiding` dodge/autohide/never, `Magnify`, `MagnifyScale`); with no pins saved
-  it shows Cove's default apps. Live session adds "Install Cove" first.
+  (`dock.dot`, `dock.dotAlpha`) in the glass between the icon and the screen edge
+  (`dock.dotRoom`), red while the app asks for attention. A pressed icon darkens
+  (`dock.pressDarken`), as does one whose menu is open or that files are held over. Hovering
+  shows the name at once in a small glass label past the magnified icon (`dock.labelGap`); rest
+  on a running app for `dock.previewDelay` and the label grows into a card of live window
+  previews (`dock.preview*`, up to `dock.previewMax` side by side, `dock.previewMaxSide` on a
+  side dock): click one to raise it, its close button or a middle-click to close it. An app hops
+  away from the edge (`dock.bounce`, `dock.bounceMs`) until its window appears, once when it's
+  added, and `dock.attentionHops` times when it asks for attention. Click a running app to raise
+  it (again to minimise, which pours the window into its icon with the Magic Lamp effect; a
+  group cycles its windows), middle-click for a new window. Right-click opens a Cove menu: the
+  app's windows, then Open and Remove from Dock for a pin, or New Window, Keep in Dock, Hide and
+  Quit for a running app. Drag an icon along the dock to move it, off the dock or onto the trash
+  to remove it (the label reads "Remove from Dock"). Drag an app in from the launcher or a file
+  manager and the icons part where it will land; drop files on an app to open them with it, or
+  on the trash to trash them. The trash fills when it has something in it, opens in Files, and
+  its menu empties it. The app grid opens the launcher card flush with the dock: its leading
+  edge lines up with the glass's, and it stands off the glass by `space.dockGap`. The dock
+  dodges windows by default (hides while one overlaps it), or auto-hides, or stays put and keeps
+  windows clear of it; hidden, it slides into the edge (`dock.hideDelay`, `dock.hideMs`) and
+  comes back when the pointer or a drag reaches the edge (`dock.edgeStrip`). Pins and settings
+  live in `covedockrc` (`Launchers`, `Size`, `Position` bottom/left/right, `Hiding`
+  dodge/autohide/never, `Magnify`, `MagnifyScale`); with no pins saved it shows Cove's default
+  apps. Live session adds "Install Cove" first.
 - **Launcher** (`launcher.*`, `apps/plasmoids/org.cove.launcher`): Cove's own app launcher, the
   same card on the dock's app grid and on the top bar's logo. A rounded glass card: a
   search pill on top, then **Pinned** apps as a grid of icon tiles with an "All apps" pill, and
