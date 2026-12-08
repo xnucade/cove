@@ -1,5 +1,5 @@
-// Cove default desktop: a slim floating top bar and a floating dock. Plasma runs this once, for a new
-// user, from the active Look and Feel package. Generated sizes come from design/tokens.json.
+// Cove default desktop: a slim floating top bar (the dock is its own app, cove-dock). Plasma runs
+// this once, for a new user, from the active Look and Feel package. Generated sizes come from design/tokens.json.
 // Properties added in later Plasma releases are set inside try{} so an older shell still loads.
 
 function trySet(obj, key, value) {
@@ -23,12 +23,12 @@ bar.location = "top";
 bar.height = Math.round(gridUnit * @space.topBarHeight@ / 18);
 // Floating, so the bar is a rounded glass strip and its menus open as floating cards. It settles
 // against the screen edge while a window is maximised and stays glass. (Plasma's opaque panel
-// background is the dock's slab; see the dock below.)
+// background is the dock's slab.)
 trySet(bar, "floating", true);
 trySet(bar, "opacity", "translucent");
 
 // Cove's own launcher (cove-widgets), the same card as the dock's app grid. Pins are shared with the
-// dock's copy; the list below seeds them once (entries for missing apps are skipped).
+// dock's grid; the list below seeds them once (entries for missing apps are skipped).
 var pins = [
     "preferred://browser",
     "org.kde.dolphin.desktop",
@@ -96,48 +96,6 @@ clock.writeConfig("dateFormat", "custom");
 clock.writeConfig("customDateFormat", "ddd d MMM");
 clock.writeConfig("use24hFormat", 1);  // 1 = follow the region setting
 
-// ---- Dock: centred, floating, only as long as its icons. App grid and a divider first, trash last.
-// "opaque" picks the Plasma Style's solid/ background, which Cove draws as the dock's denser
-// glass slab (the top bar never uses it).
-var dock = new Panel;
-dock.location = "bottom";
-dock.height = Math.round(gridUnit * @space.dockHeight@ / 18);
-dock.alignment = "center";
-dock.hiding = "dodgewindows";
-trySet(dock, "floating", true);
-trySet(dock, "lengthMode", "fit");
-trySet(dock, "opacity", "opaque");
-
-var grid = dock.addWidget("org.cove.launcher");
-grid.currentConfigGroup = ["General"];
-grid.writeConfig("icon", "view-app-grid-symbolic");
-grid.writeConfig("compact", false);
-grid.writeConfig("favorites", pins);
-grid.writeConfig("favoritesPortedToKAstats", false);
-dock.addWidget("org.cove.divider");
-
-var apps = [
-    "cove-installer.desktop",          // live session only
-    "org.kde.dolphin.desktop",
-    "firefox.desktop",
-    "org.kde.discover.desktop",
-    "org.kde.konsole.desktop",
-    "org.kde.elisa.desktop",
-    "org.cove.appearance.desktop",
-    "systemsettings.desktop"
-];
-var launchers = [];
-for (var j = 0; j < apps.length; j++) {
-    if (applicationExists(apps[j])) {
-        launchers.push("applications:" + apps[j]);
-    }
-}
-// Cove's own dock widget (cove-widgets): pills, hover tiles, launch hops, window previews and a
-// Cove menu, on Plasma's task model.
-var tasks = dock.addWidget("org.cove.dock");
-tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", launchers);
-tasks.writeConfig("showOnlyCurrentDesktop", false);
-
-try { dock.addWidget("org.kde.plasma.marginsseparator"); } catch (e) { print("cove layout: " + e); }
-dock.addWidget("org.kde.plasma.trash");
+// ---- Dock: Cove's own dock (cove-dock) is a window of its own, not a Plasma panel. It starts with
+// the session and keeps its apps and settings in covedockrc; with none saved it shows Cove's
+// default apps.

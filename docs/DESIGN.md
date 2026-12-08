@@ -78,30 +78,39 @@ image on their own.
   and remaining time, and previous / play-pause / next, all over a wash of the cover colour.
   Middle-click play-pauses. It replaces the status area's media icon (the tray is told it has
   already seen that item, so it isn't added back).
-- **Dock** (`space.dockHeight`, `dock.*`): a denser glass slab than the top bar — more tint, a
-  brighter hairline and a deeper shadow (`radius.dock`) — floating `space.dockGap` above the
-  edge, centred, only as wide as its icons, dodging windows. App grid first, then a hairline
-  divider, the apps, and the trash last. Icons stand on the glass with no tile of their own.
-  The apps are Cove's own task widget (`apps/plasmoids/org.cove.dock`, on Plasma's task
-  model), each in a cell `dock.cellExtra` longer than the dock is thick, the icon filling it but
-  for `dock.tileInset`. A running app has a small dot (`dock.dot`, `dock.dotAlpha`) in the dock's
-  margin on the screen-edge side: under the icon on a bottom dock, beside it on a side dock; red
-  while the app asks for attention. A pressed icon darkens (`dock.pressDarken`), as does one whose
-  menu is open or that files are held over. Hovering shows the app's name at once in a small
-  label just past the glass (`dock.labelGap`); rest on a running app for `dock.previewDelay` and
-  the label grows into a card of live window previews (`dock.preview*`, up to `dock.previewMax`
-  side by side): click one to raise it, its close button or a middle-click to close it. An app
-  hops away from the edge (`dock.bounce`, `dock.bounceMs`, up into the dock's shadow margin)
-  until its window appears, once when it's added to the dock, and `dock.attentionHops` times when
-  it asks for attention. Click a running app to raise it (again to minimise; a group cycles its
-  windows), middle-click for a new window. Right-click opens a Cove menu: the app's windows, then
-  Open and Remove from Dock for a pin, or New Window, Keep in Dock, Hide and Quit for a running
-  app. Drag an icon along the dock to move it, or off the dock to remove it (the label reads
-  "Remove" while it's outside). Drag an app in from the launcher or a file manager and the icons
-  part to make room where it will land; drop files on an app to open them with it. Live session
-  adds "Install Cove" first.
+- **Dock** (`space.dockHeight`, `dock.*`, `apps/cove-dock`): Cove's own dock app, a window of
+  its own above the desktop rather than a Plasma panel, so icons can grow past the glass. A
+  denser glass slab than the top bar (more tint, a brighter hairline and a deeper shadow,
+  `radius.dock`), floating `space.dockGap` above the edge, centred and only as long as its icons.
+  App grid first, a hairline divider, the apps, another divider and the trash last
+  (`dock.endPadding`, `dock.iconGap`, `dock.dividerSpace`). Icons stand on the glass with no tile
+  of their own. Under the pointer the icons magnify (`dock.magnifyScale`, spreading
+  `dock.magnifyRange` icons either side on a cosine falloff, easing over `dock.magnifyMs`); the
+  icon under the pointer stays put and the glass grows around it. A running app has a small dot
+  (`dock.dot`, `dock.dotAlpha`) in the glass between the icon and the screen edge (`dock.dotRoom`),
+  red while the app asks for attention. A pressed icon darkens (`dock.pressDarken`), as does one
+  whose menu is open or that files are held over. Hovering shows the name at once in a small glass
+  label past the magnified icon (`dock.labelGap`); rest on a running app for `dock.previewDelay`
+  and the label grows into a card of live window previews (`dock.preview*`, up to
+  `dock.previewMax` side by side, `dock.previewMaxSide` on a side dock): click one to raise it,
+  its close button or a middle-click to close it. An app hops away from the edge (`dock.bounce`,
+  `dock.bounceMs`) until its window appears, once when it's added, and `dock.attentionHops` times
+  when it asks for attention. Click a running app to raise it (again to minimise, which pours the
+  window into its icon with the Magic Lamp effect; a group cycles its windows), middle-click for a
+  new window. Right-click opens a Cove menu: the app's windows, then Open and Remove from Dock for
+  a pin, or New Window, Keep in Dock, Hide and Quit for a running app. Drag an icon along the dock
+  to move it, off the dock or onto the trash to remove it (the label reads "Remove from Dock").
+  Drag an app in from the launcher or a file manager and the icons part where it will land; drop
+  files on an app to open them with it, or on the trash to trash them. The trash fills when it has
+  something in it, opens in Files, and its menu empties it. The app grid opens the launcher card
+  over the dock. The dock dodges windows by default (hides while one overlaps it), or auto-hides,
+  or stays put and keeps windows clear of it; hidden, it slides into the edge
+  (`dock.hideDelay`, `dock.hideMs`) and comes back when the pointer or a drag reaches the edge
+  (`dock.edgeStrip`). Pins and settings live in `covedockrc` (`Launchers`, `Size`, `Position`
+  bottom/left/right, `Hiding` dodge/autohide/never, `Magnify`, `MagnifyScale`); with no pins saved
+  it shows Cove's default apps. Live session adds "Install Cove" first.
 - **Launcher** (`launcher.*`, `apps/plasmoids/org.cove.launcher`): Cove's own app launcher, the
-  same card on the dock's grid button and on the top bar's logo. A rounded glass card: a
+  same card on the dock's app grid and on the top bar's logo. A rounded glass card: a
   search pill on top, then **Pinned** apps as a grid of icon tiles with an "All apps" pill, and
   **Recent** apps and files in two columns. All apps is an A to Z list with letter headings;
   typing anywhere searches apps, settings and files, grouped by kind, with the first result
@@ -185,9 +194,9 @@ image on their own.
   `popupOpacity` / `tooltipOpacity`; `baseOpacity` where blur is off; panels go fully opaque
   next to a maximised window. Every colour comes from the active colour scheme, so one style
   serves light and dark. Popup headers and footers reach the rounded corners; dock tiles are
-  drawn by the same style. Plasma's "opaque" panel background (`solid/`) is the dock's slab:
-  only the dock is set to opaque. Popups and tooltips from the dock look under `solid/` too, so
-  it carries the same glass popup and tooltip as everywhere else.
+  drawn by the same style. Plasma's "opaque" panel background (`solid/`) is the dock's slab, and
+  only the dock draws it. Its label and menus look under `solid/` too, so it carries the same
+  glass popup and tooltip as everywhere else.
 - **Corners** (`radius.window`): KDE Rounded Corners rounds all four window corners with a
   squircle and a hairline outline from the palette, and draws the window shadow too, so
   outline and shadow follow one curve (the Aurorae decoration draws neither). Maximised and
@@ -202,12 +211,12 @@ image on their own.
 ## Appearance app
 
 `cove-appearance` ("Appearance" in the dock and System Settings' app list) is one page for the
-look of the whole desktop: Light / Dark / Automatic, accent colour (nine tokenised accents
-that all pass 4.5:1 with white text, or "Match wallpaper"), wallpaper, dock size / position /
-auto-hide, window corner radius and button side, glass strength and liquid edges, and motion
-speed (Off / Quick / Balanced / Relaxed). Every change applies live through KConfig, KWin and
-Plasma shell D-Bus; "Restore Cove Defaults" puts the token values back. System Settings stays
-available for everything else.
+look of the whole desktop: Light / Dark / Automatic, accent colour (nine tokenised accents that
+all pass 4.5:1 with white text, or "Match wallpaper"), wallpaper, dock size / position /
+auto-hide / magnification, window corner radius and button side, glass strength and liquid
+edges, and motion speed (Off / Quick / Balanced / Relaxed). Every change applies live through
+KConfig (the dock follows `covedockrc` as it's written), KWin and Plasma shell D-Bus; "Restore
+Cove Defaults" puts the token values back. System Settings stays available for everything else.
 
 ## Boot and login
 

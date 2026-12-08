@@ -27,18 +27,6 @@ namespace
 constexpr auto kLightPackage = "org.cove.desktop";
 constexpr auto kDarkPackage = "org.cove.desktop.dark";
 
-// Plasma's scripting API: find the dock (the panel holding Cove's dock widget, or Plasma's icon
-// task manager on older layouts) and run `body` with it bound to `p`.
-QString dockScript(const QString &body)
-{
-    return uR"(var ps = panels();
-for (var i = 0; i < ps.length; ++i) {
-    var p = ps[i], ws = p.widgets(), isDock = false;
-    for (var j = 0; j < ws.length; ++j) if (ws[j].type == "org.cove.dock" || ws[j].type == "org.kde.plasma.icontasks") isDock = true;
-    if (isDock) { %1 }
-})"_s.arg(body);
-}
-
 QString localPath(const QString &urlOrPath)
 {
     QString p = urlOrPath.startsWith("file:"_L1) ? QUrl(urlOrPath).toLocalFile() : urlOrPath;
@@ -88,7 +76,8 @@ void Backend::reload()
     m_liquidEdges = blur.readEntry("RefractionStrength", 0) > 0;
     m_buttonsOnLeft = KConfigGroup(kwin, u"org.kde.kdecoration2"_s).readEntry("ButtonsOnLeft", QString()).contains(u'X');
 
-    readDockAndWallpaper();
+    readDock();
+    readWallpaper();
     Q_EMIT stateChanged();
 }
 
@@ -105,11 +94,9 @@ QString Backend::runShellScript(const QString &script) const
     return reply.arguments().constFirst().toString();
 }
 
-void Backend::readDockAndWallpaper()
+void Backend::readWallpaper()
 {
-    const QString script = dockScript(u"out.dock = { location: String(p.location), height: p.height, hiding: String(p.hiding) };"_s)
-                               .prepend(u"var out = { dock: null, wallpaper: \"\" };\n"_s)
-        + uR"(
+    const QString script = uR"(var out = { wallpaper: "" };
 var ds = desktops();
 if (ds.length > 0) {
     ds[0].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
@@ -126,14 +113,6 @@ print(JSON.stringify(out));)"_s;
         }
     }
 
-    const QJsonObject dock = out.value("dock"_L1).toObject();
-    m_dockFound = !dock.isEmpty();
-    if (m_dockFound) {
-        m_dockSize = dock.value("height"_L1).toInt(m_dockSize);
-        m_dockPosition = dock.value("location"_L1).toString(m_dockPosition);
-        m_dockAutoHide = dock.value("hiding"_L1).toString() == "autohide"_L1;
-    }
-
     const QString wp = localPath(out.value("wallpaper"_L1).toString());
     m_wallpaper = wp;
     for (const QVariant &v : std::as_const(m_wallpapers)) {
@@ -145,10 +124,37 @@ print(JSON.stringify(out));)"_s;
     }
 }
 
+// ---- Dock -------------------------------------------------------------------------------------
+// Cove's dock (cove-dock) keeps its settings in covedockrc and follows changes as they're written.
+
+void Backend::readDock()
+{
+    m_dockFound = !QStandardPaths::findExecutable(u"cove-dock"_s).isEmpty();
+    KSharedConfigPtr cfg = KSharedConfig::openConfig(u"covedockrc"_s);
+    cfg->reparseConfiguration();
+    const KConfigGroup g(cfg, u"General"_s);
+    m_dockSize = std::max(0, g.readEntry("Size", 0));
+    const QString position = g.readEntry("Position", u"bottom"_s);
+    m_dockPosition = position == "left"_L1 || position == "right"_L1 ? position : u"bottom"_s;
+    m_dockAutoHide = g.readEntry("Hiding", u"dodge"_s) == "autohide"_L1;
+    m_dockMagnify = g.readEntry("Magnify", true);
+}
+
+void Backend::writeDock(const QString &key, const QVariant &value)
+{
+    KSharedConfigPtr cfg = KSharedConfig::openConfig(u"covedockrc"_s);
+    KConfigGroup g(cfg, u"General"_s);
+    if (value.isValid())
+        g.writeEntry(key, value, KConfigBase::Notify);
+    else
+        g.deleteEntry(key, KConfigBase::Notify);
+    cfg->sync();
+}
+
 void Backend::setDockSize(int px)
 {
-    px = std::clamp(px, 36, 128);
-    runShellScript(dockScript(u"p.height = %1;"_s.arg(px)));
+    px = px <= 0 ? 0 : std::clamp(px, 36, 128);
+    writeDock(u"Size"_s, px > 0 ? QVariant(px) : QVariant());
     m_dockSize = px;
     Q_EMIT stateChanged();
 }
@@ -157,15 +163,22 @@ void Backend::setDockPosition(const QString &edge)
 {
     if (edge != "left"_L1 && edge != "bottom"_L1 && edge != "right"_L1)
         return;
-    runShellScript(dockScript(u"p.location = \"%1\";"_s.arg(edge)));
+    writeDock(u"Position"_s, edge == "bottom"_L1 ? QVariant() : QVariant(edge));
     m_dockPosition = edge;
     Q_EMIT stateChanged();
 }
 
 void Backend::setDockAutoHide(bool on)
 {
-    runShellScript(dockScript(u"p.hiding = \"%1\";"_s.arg(on ? u"autohide"_s : u"dodgewindows"_s)));
+    writeDock(u"Hiding"_s, on ? QVariant(u"autohide"_s) : QVariant());
     m_dockAutoHide = on;
+    Q_EMIT stateChanged();
+}
+
+void Backend::setDockMagnify(bool on)
+{
+    writeDock(u"Magnify"_s, on ? QVariant() : QVariant(false));
+    m_dockMagnify = on;
     Q_EMIT stateChanged();
 }
 

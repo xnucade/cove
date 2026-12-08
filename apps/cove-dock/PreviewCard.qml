@@ -2,8 +2,8 @@
 // rests on a running app the label grows into a card of its windows as live previews, each with
 // its title; click a preview to bring that window forward, middle-click or the × closes it. While
 // an icon is dragged off the dock the label reads "Remove" instead. One card is shared by every
-// icon (the dock moves its popup to whichever icon is hovered), and previews only stream while
-// the card is expanded and on screen.
+// icon (the dock moves it to whichever icon is hovered), and previews only stream while the card
+// is expanded and on screen. The dock draws the label's glass around it.
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -17,17 +17,20 @@ import "CoveTokens.js" as T
 Item {
     id: card
 
+    readonly property var tk: T.dock
+
     property TaskManager.TasksModel tasksModel
     property Item task: null
     property bool expanded: false
     property bool shown: false
     property string overrideText: ""
+    // Most previews side by side (fewer on a side dock, where the card opens sideways).
+    property int maxColumns: tk.previewMax
     readonly property bool hovered: hover.hovered
 
     signal done()
 
-    readonly property var tk: T.dock
-    readonly property var m: task ? task.model : ({})
+    readonly property var m: task && task.model ? task.model : ({})
     readonly property bool previews: expanded && task !== null && task.running && overrideText === ""
     readonly property bool group: previews && m.IsGroupParent === true
     readonly property int windowCount: !previews ? 0 : (group ? m.ChildCount : 1)
@@ -77,7 +80,7 @@ Item {
         Grid {
             id: grid
             visible: card.previews
-            columns: Math.max(1, Math.min(card.windowCount, card.tk.previewMax))
+            columns: Math.max(1, Math.min(card.windowCount, card.maxColumns))
             spacing: card.tk.previewGap
 
             // An app with one window: the task itself is the window.

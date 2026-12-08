@@ -123,7 +123,7 @@ Item {
             opacity: hover.hovered ? 1 : 0
             enabled: hover.hovered
             onClicked: thumb.closeRequested()
-            PC3.ToolTip.text: i18n("Close")
+            PC3.ToolTip.text: qsTr("Close")
             PC3.ToolTip.visible: hovered
             PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
         }

@@ -1,0 +1,40 @@
+# Maintainer: Cove <https://github.com/xnucade/cove>
+# Cove's dock: a window of its own above the desktop (layer-shell), with magnification, launch
+# hops, window previews, a trash and the app grid. Plasma's task model supplies the apps and
+# windows, so pins and window state behave as in Plasma's task manager. Source lives in
+# apps/cove-dock; sizes and alphas come from the CoveTokens.js that design/generate.py writes. The
+# app grid opens Cove's launcher card from cove-widgets.
+source "${COVE_CONF:-${startdir}/../../cove.conf}"
+
+pkgname=cove-dock
+pkgver=${COVE_VERSION}
+pkgrel=1
+pkgdesc="Cove's dock"
+arch=('x86_64')
+url="${COVE_HOME_URL}"
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'layer-shell-qt' 'kconfig' 'ki18n' 'kio' 'kwindowsystem'
+         'kirigami' 'libplasma' 'plasma-workspace' 'kpipewire' 'kwin' 'cove-widgets')
+makedepends=('cmake')
+
+prepare() {
+    : "${COVE_ROOT:?set by scripts/build.sh}" "${COVE_GENERATED:?set by scripts/build.sh}"
+    rm -rf "${srcdir}/cove-dock"
+    cp -a "${COVE_ROOT}/apps/cove-dock" "${srcdir}/cove-dock"
+    cp "${COVE_GENERATED}/qml/CoveTokens.js" "${srcdir}/cove-dock/"
+}
+
+build() {
+    cmake -B build -S cove-dock \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCOVE_VERSION="${pkgver}"
+    cmake --build build
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install build
+    # Every Plasma session starts the dock.
+    install -d "${pkgdir}/usr/lib/systemd/user/plasma-workspace.target.wants"
+    ln -s ../cove-dock.service "${pkgdir}/usr/lib/systemd/user/plasma-workspace.target.wants/cove-dock.service"
+}

@@ -126,7 +126,7 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     visible: !backend.dockFound
                     wrapMode: Text.WordWrap
-                    text: qsTr("Cove's dock isn't on this desktop, so these settings are unavailable.")
+                    text: qsTr("Cove's dock isn't installed, so these settings are unavailable.")
                     opacity: 0.7
                 }
                 SettingRow {
@@ -137,7 +137,8 @@ Kirigami.ApplicationWindow {
                         id: dockSize
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 12
                         from: 40; to: 96; stepSize: 2
-                        value: backend.dockSize
+                        // 0 means Cove's default size.
+                        value: backend.dockSize > 0 ? backend.dockSize : Math.round(Kirigami.Units.gridUnit * T.space.dockHeight / 18)
                         onMoved: dockTimer.restart()
                         Accessible.name: qsTr("Dock size")
                         Timer { id: dockTimer; interval: 250; onTriggered: backend.setDockSize(dockSize.value) }
@@ -162,6 +163,16 @@ Kirigami.ApplicationWindow {
                         checked: backend.dockAutoHide
                         onToggled: backend.setDockAutoHide(checked)
                         Accessible.name: qsTr("Hide the dock automatically")
+                    }
+                }
+                SettingRow {
+                    label: qsTr("Magnify icons")
+                    hint: qsTr("Icons grow as the pointer passes over them.")
+                    enabled: backend.dockFound
+                    QQC2.Switch {
+                        checked: backend.dockMagnify
+                        onToggled: backend.setDockMagnify(checked)
+                        Accessible.name: qsTr("Magnify dock icons")
                     }
                 }
             }
@@ -268,7 +279,8 @@ Kirigami.ApplicationWindow {
                     if (backend.dockFound) {
                         backend.setDockPosition("bottom");
                         backend.setDockAutoHide(false);
-                        backend.setDockSize(Math.round(Kirigami.Units.gridUnit * T.space.dockHeight / 18));
+                        backend.setDockMagnify(true);
+                        backend.setDockSize(0);
                     }
                     backend.setCornerRadius(T.radius.window);
                     backend.setButtonsOnLeft(false);

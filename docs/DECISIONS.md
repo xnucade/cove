@@ -2,6 +2,43 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Dock: a standalone app instead of a widget in a panel (M3+)
+The user wanted the dock closer to the familiar desk-top dock: icons that magnify under the
+pointer and rise past the glass, a divider before the trash, and a tighter look. A Plasma
+panel's thickness is fixed and its widgets are clipped to it, so the earlier widget couldn't do
+that (see the next entry). The user chose to rebuild it as `cove-dock` (`apps/cove-dock`, MIT,
+our own code): a Qt Quick app whose window is a wlr-layer-shell surface (`layer-shell-qt`, in
+the Arch repos), as deep as the biggest icon plus the label and preview card, but only its glass
+takes input and blur. It keeps Plasma's `TasksModel`, kpipewire previews, the Cove menu, hops and
+drag-and-drop from the widget, and adds magnification, the trash (with Empty Trash) and the
+app grid, which opens Cove's launcher card in a full-screen layer of its own. The old
+`org.cove.dock` and `org.cove.divider` widgets are gone; the session layout no longer makes a
+dock panel. Notes:
+- KWin only lets an app list other apps' windows, preview them and see launch feedback if its
+  desktop entry asks (`X-KDE-Wayland-Interfaces`), and it finds that entry by the executable's
+  path, so `org.cove.dock.desktop`'s `Exec` must be the real path (`/usr/bin/cove-dock`).
+- Better Blur DX treats a dock or menu window that doesn't ask for blur as one to blur whole
+  (Cove has `BlurDocks` and `BlurMenus` on), and an empty blur region also means "the whole
+  window". So both of the dock's windows are layer-shell scope `dock` and always ask for a region:
+  the glass, the label and the launcher card, or a single see-through pixel while the dock is
+  hidden. Without that the hidden dock left a full-width blurred band at the bottom of the screen,
+  and the launcher blurred the whole desktop behind its card.
+- KWin turns the layer-shell scope into the window type: `dock` gives a dock, anything else a
+  normal window, which the blur effect doesn't treat as a Plasma surface.
+- A `HoverHandler` on an item doesn't see the pointer under sibling `MouseArea`s that track
+  hover, so magnification follows a handler on the common parent.
+- Settings are `covedockrc` keys the dock watches with `KConfigWatcher`, so Cove Appearance
+  writes them with `KConfig::Notify` and the dock follows at once; it no longer needs Plasma's
+  shell scripting. If another tool rewrites `Launchers`, the dock reorders its rows to match,
+  since Plasma's model keeps running apps where they were and would write its own order back.
+- The dock runs as the systemd user unit `cove-dock.service`, linked into
+  `plasma-workspace.target`, with `Restart=on-failure`, so a crash never leaves the session
+  without a dock (an XDG autostart entry starts it once and never again).
+- Minimise uses KWin's Magic Lamp (already on), which pours the window into the rectangle the
+  dock publishes for each icon (`requestPublishDelegateGeometry`).
+- Still missing, as before: unread badges, progress and jump lists (private C++ in the stock
+  applet).
+
 ## Dock: our own widget instead of Plasma's icon task manager (M3+)
 The user asked for Cove's own dock. Two ways were on the table: a standalone layer-shell dock
 (full control, but window dodging, struts, multi-screen and the panel's glass all to redo) or our

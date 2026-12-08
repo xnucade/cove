@@ -1,7 +1,7 @@
 // Cove Appearance: reads the user's current look and applies changes live.
 // Every setter writes the user's own config (so /etc/xdg defaults stay untouched) and then tells
 // the running component to pick it up: KConfig change notifications for apps and Plasma, D-Bus for
-// KWin effects and the panel layout, and Plasma's own plasma-apply-* tools where they exist.
+// KWin effects and the wallpaper, and Plasma's own plasma-apply-* tools where they exist.
 #pragma once
 
 #include <QObject>
@@ -20,6 +20,7 @@ class Backend : public QObject
     Q_PROPERTY(int dockSize READ dockSize NOTIFY stateChanged)
     Q_PROPERTY(QString dockPosition READ dockPosition NOTIFY stateChanged)
     Q_PROPERTY(bool dockAutoHide READ dockAutoHide NOTIFY stateChanged)
+    Q_PROPERTY(bool dockMagnify READ dockMagnify NOTIFY stateChanged)
     Q_PROPERTY(int cornerRadius READ cornerRadius NOTIFY stateChanged)
     Q_PROPERTY(int glassStrength READ glassStrength NOTIFY stateChanged)
     Q_PROPERTY(bool liquidEdges READ liquidEdges NOTIFY stateChanged)
@@ -38,6 +39,7 @@ public:
     int dockSize() const { return m_dockSize; }
     QString dockPosition() const { return m_dockPosition; }
     bool dockAutoHide() const { return m_dockAutoHide; }
+    bool dockMagnify() const { return m_dockMagnify; }
     int cornerRadius() const { return m_cornerRadius; }
     int glassStrength() const { return m_glassStrength; }
     bool liquidEdges() const { return m_liquidEdges; }
@@ -49,9 +51,10 @@ public:
     Q_INVOKABLE void setAccent(const QString &hexColor);
     Q_INVOKABLE void setAccentFromWallpaper(bool on);
     Q_INVOKABLE void setWallpaper(const QString &packagePath);
-    Q_INVOKABLE void setDockSize(int px);
+    Q_INVOKABLE void setDockSize(int px);                         // 0 = Cove's default
     Q_INVOKABLE void setDockPosition(const QString &edge);        // "left", "bottom", "right"
     Q_INVOKABLE void setDockAutoHide(bool on);
+    Q_INVOKABLE void setDockMagnify(bool on);
     Q_INVOKABLE void setCornerRadius(int px);
     Q_INVOKABLE void setGlassStrength(int strength);              // 1..15
     Q_INVOKABLE void setLiquidEdges(bool on, int strength);
@@ -68,7 +71,9 @@ private:
     void reconfigureKWin() const;
     void runTool(const QString &program, const QStringList &args);
     void scanWallpapers();
-    void readDockAndWallpaper();
+    void readDock();
+    void readWallpaper();
+    void writeDock(const QString &key, const QVariant &value);
 
     QString m_colorMode = QStringLiteral("auto");
     QString m_accent;
@@ -76,9 +81,10 @@ private:
     QString m_wallpaper;
     QVariantList m_wallpapers;
     bool m_dockFound = false;
-    int m_dockSize = 60;
+    int m_dockSize = 0;
     QString m_dockPosition = QStringLiteral("bottom");
     bool m_dockAutoHide = false;
+    bool m_dockMagnify = true;
     int m_cornerRadius = 12;
     int m_glassStrength = 11;
     bool m_liquidEdges = true;
