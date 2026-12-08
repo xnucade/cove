@@ -126,10 +126,18 @@ Server = ${MIRROR}"
 
 # ---- 4. ISO ----------------------------------------------------------------
 log "Running mkarchiso"
-rm -rf "$BUILD/work"
 mkdir -p "$OUT"
 rm -f "$OUT"/cove-"${COVE_VERSION}"-x86_64.iso
-mkarchiso -v -r -w "$BUILD/work" -o "$OUT" "$P"
+# The snapshot archive has a single host and its downloads sometimes stall.
+# pacstrap keeps finished packages in the host cache, so a retry only fetches
+# what was missing.
+for try in 1 2 3; do
+    rm -rf "$BUILD/work"
+    mkarchiso -v -r -w "$BUILD/work" -o "$OUT" "$P" && break
+    [[ $try -lt 3 ]] || die "mkarchiso failed $try times"
+    log "mkarchiso failed (try $try of 3), retrying in 30s"
+    sleep 30
+done
 
 ISO="$OUT/cove-${COVE_VERSION}-x86_64.iso"
 [[ -f $ISO ]] || die "mkarchiso finished but $ISO is missing"
