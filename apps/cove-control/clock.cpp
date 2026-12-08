@@ -20,7 +20,8 @@ namespace
 {
 const QString kService = u"org.freedesktop.timedate1"_s;
 const QString kPath = u"/org/freedesktop/timedate1"_s;
-const QString kClockPlugin = u"org.kde.plasma.digitalclock"_s;
+// Cove's own clock, and Plasma's for bars set up before it (both keep the same Appearance keys).
+const QStringList kClockPlugins = {u"org.cove.clock"_s, u"org.kde.plasma.digitalclock"_s};
 
 QString cityOf(const QString &id)
 {
@@ -213,7 +214,7 @@ void Clock::readClockWidget()
         const KConfigGroup applets = containments.group(c).group(u"Applets"_s);
         for (const QString &a : applets.groupList()) {
             const KConfigGroup applet = applets.group(a);
-            if (applet.readEntry("plugin") != kClockPlugin)
+            if (!kClockPlugins.contains(applet.readEntry("plugin")))
                 continue;
             const KConfigGroup look = applet.group(u"Configuration"_s).group(u"Appearance"_s);
             // 0 = 12-hour, 1 = as the region says, 2 = 24-hour.
@@ -229,12 +230,14 @@ void Clock::writeClockWidget(const QString &key, const QString &jsValue)
 {
     // Through the shell, which holds the widget's config in memory and applies it at once.
     const QString script = uR"(panels().forEach(function (p) {
-    p.widgets("%1").forEach(function (w) {
-        w.currentConfigGroup = ["Appearance"];
-        w.writeConfig("%2", %3);
-        w.reloadConfig();
+    ["%1", "%2"].forEach(function (id) {
+        p.widgets(id).forEach(function (w) {
+            w.currentConfigGroup = ["Appearance"];
+            w.writeConfig("%3", %4);
+            w.reloadConfig();
+        });
     });
-});)"_s.arg(kClockPlugin, key, jsValue);
+});)"_s.arg(kClockPlugins.at(0), kClockPlugins.at(1), key, jsValue);
     auto msg = QDBusMessage::createMethodCall(u"org.kde.plasmashell"_s, u"/PlasmaShell"_s, u"org.kde.PlasmaShell"_s,
                                               u"evaluateScript"_s);
     msg << script;

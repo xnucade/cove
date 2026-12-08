@@ -2,6 +2,13 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Our own top bar clock (M3+)
+Plasma's digital clock scales its text to the panel's height, so in Cove's bar it read larger
+than everything around it, and its popup is a full agenda view. `org.cove.clock` draws the date
+and time at the status icons' size and opens a small month card. It keeps the digital clock's
+config keys (`use24hFormat`, `showDate`), so Cove Settings writes either widget, and bars set
+up before it keep working.
+
 ## Updates: a signed [cove] repo on GitHub Releases, Arch in tested snapshots (M3+)
 Until now installed systems never updated: Cove's packages only existed inside the ISO. The user
 wanted shipping a change to need nothing more than merging it, and chose GitHub Releases over

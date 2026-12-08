@@ -58,8 +58,12 @@ image on their own.
   beside it keeps only the camera and microphone indicators while in use and notifications while
   there are any. Clipboard, disks, keyboard layout, printers and KDE Connect live one click away
   under a thin chevron, in the glass "Status and Notifications" card. A little space separates
-  the icons from the clock (`ddd d MMM` beside the time). An open item is marked by the same soft
-  tile as hover, not an underline.
+  the icons from the clock. An open item is marked by the same soft tile as hover, not an
+  underline.
+- **Clock** (`clock.*`, `apps/plasmoids/org.cove.clock`): `ddd d MMM` then the time, both at the
+  status icons' size (Plasma's clock grows with the bar), the date at `clock.dateAlpha`, 12-hour
+  time without a leading zero. Click: a card with today's date, a month grid (weeks start on the
+  region's first day, today in the accent, arrows and Today to move) and a link to Date & Time.
 - **Status menu** (`status.*`): one card, sized exactly to its content (no fixed popup size).
   Quick-toggle tiles in two columns: Wi-Fi (or Network on machines without Wi-Fi), Bluetooth,
   Do Not Disturb and Dark Mode; a tile is a rounded card with an accent circle when on, and an
@@ -283,8 +287,17 @@ restriction in `/etc/xdg/kdeglobals`).
 ## Boot and login
 
 GRUB menu hidden (1 s, Shift/Esc shows the themed menu with the snapshot list) → Plymouth →
-SDDM (clock, avatar, password pill on a blurred wallpaper) → Plasma splash (logo + progress) →
-desktop.
+SDDM → Plasma splash (logo + progress) → desktop.
+
+Login (`login.*`, `design/templates/sddm/Main.qml`): at rest, the date and a large light time
+over the lightly shaded wallpaper, with "Press a key or click to log in". Any key, click or
+scroll wakes it: the wallpaper blurs, the time rises and shrinks, and a glass card comes up
+(avatar, name, password pill with show/hide and an accent Log In button that turns into a
+spinner). Keys typed at rest land in the password field. Caps Lock and a failed try show just
+under the card; other users show as chips below it when there are several. Corners: the mark and
+computer name, session and keyboard layout (only when there is a choice), and round Sleep /
+Restart / Shut Down buttons named on hover. Left untouched with an empty field for `login.idle`
+seconds it rests again.
 
 Plymouth: a still of the dark aurora (`aurora.png`, rendered small by the generator and scaled
 once at boot) fades up, the logo rises in over a soft glow that breathes on a ~5 s cycle, and a

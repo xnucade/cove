@@ -88,12 +88,11 @@ bar.addWidget("org.cove.status");
 
 // A little air between the status icons and the clock, so the date reads as its own label.
 try { bar.addWidget("org.kde.plasma.marginsseparator"); } catch (e) { print("cove layout: " + e); }
-var clock = bar.addWidget("org.kde.plasma.digitalclock");
+// Cove's own clock (cove-widgets): sized like the status icons rather than growing with the bar,
+// the date quieter than the time, and a month card on click.
+var clock = bar.addWidget("org.cove.clock");
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("showDate", true);
-clock.writeConfig("dateDisplayFormat", "BesideTime");
-clock.writeConfig("dateFormat", "custom");
-clock.writeConfig("customDateFormat", "ddd d MMM");
 clock.writeConfig("use24hFormat", 1);  // 1 = follow the region setting
 
 // ---- Dock: Cove's own dock (cove-dock) is a window of its own, not a Plasma panel. It starts with
