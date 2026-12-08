@@ -2,6 +2,19 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Lock screen over Plasma's own file, re-applied by a pacman hook (M3+)
+Plasma 6 takes the lock screen from the desktop shell package (`lockscreen/LockScreen.qml` in
+`org.kde.plasma.desktop`), not from the Global Theme, and the greeter picks the shell from the
+same `plasmashellrc` key as plasmashell, so a Cove shell package would move the whole desktop
+(and its layout file) with it. Instead `cove-themes` ships its lock screen to
+`/usr/share/cove/lockscreen/` and `cove-apply-lockscreen` copies it over Plasma's file; a hook
+re-applies it after every `plasma-workspace` install or upgrade (an upgrade puts Plasma's file
+back first), and a remove hook restores Plasma's copy (kept in `/var/lib/cove/`). Safe by design:
+if the file fails to load (say Plasma renames a QML module), the greeter falls back to its
+built-in locker, never locking anyone out. The unlocking logic follows Plasma's `LockScreenUi.qml`
+(authenticators, PAM prompts and timeout, unlocking without a password, the password shared
+across screens), so the file is GPL-2.0-or-later. Check it on each Plasma minor release.
+
 ## Our own top bar clock (M3+)
 Plasma's digital clock scales its text to the panel's height, so in Cove's bar it read larger
 than everything around it, and its popup is a full agenda view. `org.cove.clock` draws the date

@@ -13,6 +13,7 @@ redistribution. Update this file whenever an asset is added.
 | Icon layer Cove / Cove-Dark (app, Trash and folder icons, line chevrons; over Papirus) | `cove-themes` (generated) | CC BY-SA 4.0 (original) |
 | Cove logo (generated) | `design/generate.py` → `branding/` | CC BY-SA 4.0 (original) |
 | Colour schemes, window decoration, Plasma Style, Global Themes, login, boot splash, boot menu theme | `cove-themes` (generated) | CC BY-SA 4.0 (original) |
+| Lock screen (unlock logic follows Plasma's `LockScreenUi.qml`) | `design/templates/lockscreen/` → `cove-themes` | GPL-2.0-or-later |
 | Wallpapers Tide, Shoal, Lagoon, Dune, Aurora (procedural, 5120×2880) | `cove-wallpapers` (generated) | CC BY-SA 4.0 (original) |
 | Sound theme (procedural tones) | `cove-themes` (generated) | CC BY-SA 4.0 (original) |
 | Installer configuration, branding, scripts, live welcome | `installer/` | MIT (code), CC BY-SA 4.0 (artwork) |

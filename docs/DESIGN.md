@@ -299,6 +299,15 @@ computer name, session and keyboard layout (only when there is a choice), and ro
 Restart / Shut Down buttons named on hover. Left untouched with an empty field for `login.idle`
 seconds it rests again.
 
+Lock screen (`design/templates/lockscreen/LockScreen.qml`, same `login.*` sizes): the same rest
+and awake states, card and buttons as the login, so locking and logging in look like one thing.
+At rest the pointer is hidden; a key, click or mouse move wakes it, and it rests again after
+`login.lockIdle` seconds. Under the card: Caps Lock, Slow Keys and system messages on a dark pill
+(legible on light wallpapers), then Plasma's media controls in a glass strip. Fingerprint and
+smartcard hints show in the card when set up, with a chip per unlock method when there are
+several. Corners: battery (top right), on-screen keyboard and layout (bottom left), Sleep,
+Hibernate and Switch User (bottom right). With no password to type it shows an Unlock button.
+
 Plymouth: a still of the dark aurora (`aurora.png`, rendered small by the generator and scaled
 once at boot) fades up, the logo rises in over a soft glow that breathes on a ~5 s cycle, and a
 thin white line under it fills, eased, with boot progress. Shutdown and reboot show the logo only.

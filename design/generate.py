@@ -27,6 +27,7 @@ Output layout:
     sounds/cove/                    freedesktop sound theme
     lookandfeel/org.cove.desktop[.dark]/   Global Themes: defaults, desktop layout, splash
     sddm/cove/                      login screen (Qt 6)
+    lockscreen/LockScreen.qml       lock screen (cove-themes puts it over Plasma's)
 
 Needs Python 3.10+ and Pillow (wallpapers, PNG assets).
 """
@@ -2212,6 +2213,12 @@ def gen_sddm(t: dict, out: Path, version: str) -> None:
     logo_png(t, 128).save(d / "logo.png")
 
 
+def gen_lockscreen(t: dict, out: Path) -> None:
+    """The lock screen: one QML file that cove-apply-lockscreen puts in Plasma's shell package."""
+    name = "LockScreen.qml"
+    write(out / "lockscreen" / name, fill(t, (TEMPLATES / "lockscreen" / name).read_text(), {}, f"lockscreen/{name}"))
+
+
 def gen_settings(t: dict, out: Path) -> None:
     """System defaults installed by cove-settings (/etc/xdg and /etc/sddm.conf.d)."""
     extra = {"WALLPAPER": t["defaultWallpaper"]}
@@ -2289,6 +2296,7 @@ def main() -> int:
     gen_grub(t, out, skip)
     gen_lookandfeel(t, out, version, skip)
     gen_sddm(t, out, version)
+    gen_lockscreen(t, out)
     gen_settings(t, out)
     if "sounds" not in skip:
         gen_sounds(t, out)

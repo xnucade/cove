@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = plasma-workspace
+Target = cove-themes
+
+[Action]
+Description = Applying the Cove lock screen...
+When = PostTransaction
+Exec = /usr/share/cove/cove-apply-lockscreen apply

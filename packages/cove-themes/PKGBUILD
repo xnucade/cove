@@ -10,11 +10,13 @@ pkgrel=1
 pkgdesc="Cove look: colours, window style, Global Themes, login, boot splash and boot menu"
 arch=('any')
 url="${COVE_HOME_URL}"
-license=('CC-BY-SA-4.0')
+license=('CC-BY-SA-4.0' 'GPL-2.0-or-later')
 depends=('plasma-workspace' 'aurorae' 'breeze' 'breeze-icons' 'papirus-icon-theme' 'sddm' 'plymouth'
          'inter-font' 'ttf-jetbrains-mono' 'cove-branding' 'cove-wallpapers' 'cove-widgets')
 makedepends=('grub' 'fontconfig' 'inter-font' 'ttf-jetbrains-mono')
 install=cove-themes.install
+source=('cove-apply-lockscreen' 'cove-lockscreen.hook' 'cove-lockscreen-remove.hook')
+sha256sums=('SKIP' 'SKIP' 'SKIP')
 
 package() {
     : "${COVE_GENERATED:?set by scripts/build.sh}"
@@ -41,6 +43,12 @@ package() {
 
     install -d "${share}/sddm/themes"
     cp -r "${gen}/sddm/cove" "${share}/sddm/themes/"
+
+    # Lock screen: put over Plasma's own by a pacman hook (see cove-apply-lockscreen).
+    install -Dm644 "${gen}/lockscreen/LockScreen.qml" -t "${share}/cove/lockscreen/"
+    install -Dm755 cove-apply-lockscreen -t "${share}/cove/"
+    install -Dm644 cove-lockscreen.hook "${share}/libalpm/hooks/90-cove-lockscreen.hook"
+    install -Dm644 cove-lockscreen-remove.hook "${share}/libalpm/hooks/10-cove-lockscreen-remove.hook"
 
     install -Dm644 "${gen}"/plymouth/cove/* -t "${share}/plymouth/themes/cove/"
 
