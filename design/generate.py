@@ -458,6 +458,9 @@ def gen_plasma(t: dict, out: Path) -> None:
         ("WM", {"activeFont": qt_font(f["title"])}),
         ("Icons", {"Theme": t["theme"]["icons"]["light"]}),
         ("Sounds", {"Theme": "cove", "Enable": "true"}),
+        # One place per setting: wallpapers are chosen in Cove Appearance, so System Settings'
+        # Wallpaper page is hidden (the desktop's right-click menu opens Appearance too).
+        ("KDE Control Module Restrictions", {"kcm_wallpaper": "false"}),
     ]
     # [WM] appears twice (colours + font); merge.
     merged: dict[str, dict] = {}

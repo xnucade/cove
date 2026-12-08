@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Id": "org.cove.desktopmenu",
+        "Name": "Cove Desktop Menu",
+        "Description": "The desktop's right-click menu, with Change Wallpaper opening Cove Appearance",
+        "Icon": "preferences-desktop-wallpaper",
+        "License": "MIT",
+        "Authors": [{ "Name": "Cove" }]
+    }
+}

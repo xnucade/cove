@@ -25,6 +25,45 @@ Kirigami.ApplicationWindow {
         function onMessage(text) { root.showPassiveNotification(text) }
     }
 
+    // ---- Opening at a section (`cove-appearance --wallpaper`, e.g. from the desktop's right-click
+    // menu). A second start calls showSection() on this window instead of opening another.
+    property string pendingSection: typeof startSection === "string" ? startSection : ""
+
+    function showSection(name, instant) {
+        const flick = page.flickable;
+        if (!flick)
+            return;
+        const target = name === "wallpaper" ? wallpaperSection : null;
+        const y = target ? target.mapToItem(flick.contentItem, 0, 0).y - Kirigami.Units.gridUnit : 0;
+        const to = Math.max(0, Math.min(y, flick.contentHeight - flick.height));
+        scrollTo.stop();
+        if (instant || Kirigami.Units.longDuration === 0) {
+            flick.contentY = to;
+        } else {
+            scrollTo.to = to;
+            scrollTo.start();
+        }
+    }
+
+    NumberAnimation {
+        id: scrollTo
+        target: page.flickable
+        property: "contentY"
+        duration: Kirigami.Units.longDuration
+        easing.type: Easing.OutCubic
+    }
+
+    // The page is laid out by the first frame; jump there before anyone sees the top.
+    Connections {
+        target: root
+        enabled: root.pendingSection !== ""
+        function onFrameSwapped() {
+            const name = root.pendingSection;
+            root.pendingSection = "";
+            root.showSection(name, true);
+        }
+    }
+
     pageStack.initialPage: Kirigami.ScrollablePage {
         id: page
         title: qsTr("Appearance")
@@ -101,6 +140,7 @@ Kirigami.ApplicationWindow {
 
             // ---- Wallpaper ------------------------------------------------------------------------
             Section {
+                id: wallpaperSection
                 heading: qsTr("Wallpaper")
                 Flow {
                     Layout.fillWidth: true

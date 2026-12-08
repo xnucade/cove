@@ -2,6 +2,24 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Our own desktop right-click menu, so wallpapers have one home (M3+)
+The user liked Appearance but found the desktop's right-click "Desktop and Wallpaper" opening
+Plasma's older wallpaper dialog, a second and plainer way to do the same thing. Plasma's standard
+menu plugin can switch entries off but can't add a command, and the desktop's file menu has no
+hook for empty-space actions, so Cove ships a small containment-actions plugin of its own
+(`org.cove.desktopmenu`, built with cove-appearance; libplasma, KIO and KService from the Arch
+repos). Notes:
+- It's switched on through `[ActionPlugins][0]` in `/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc`.
+  Plasma reads that group before its shell defaults, and a file holding only that group still
+  gets Cove's default layout (no containments → `layout.js` runs). Users created before this
+  keep Plasma's menu until they pick "Cove Desktop Menu" under Desktop and Wallpaper → Mouse
+  Actions.
+- Plasma's appletsrc is opened without cascading, so `/etc/xdg` can't carry this.
+- System Settings' Wallpaper page (`kcm_wallpaper`) is hidden with a kiosk restriction rather
+  than removed, so undoing it is one line in kdeglobals.
+- Appearance is a `KDBusService` unique app; a second start passes its arguments (and the
+  activation token) to the open window.
+
 ## Installer on Calamares' QML modules; one intro for live and first login (M2/M4)
 The user asked for a boot-to-install experience with a proper first-boot animation and a fully
 rewritten installer that feels current. Calamares' widget pages can only be restyled so far with

@@ -222,6 +222,14 @@ edges, and motion speed (Off / Quick / Balanced / Relaxed). Every change applies
 KConfig (the dock follows `covedockrc` as it's written), KWin and Plasma shell D-Bus; "Restore
 Cove Defaults" puts the token values back. System Settings stays available for everything else.
 
+One place per setting. The desktop's right-click menu is Cove's own (`org.cove.desktopmenu`, a
+Plasma containment-actions plugin in `apps/cove-appearance/desktopmenu`): the desktop's own items
+(new folder, paste, arrange, icon size), then **Change Wallpaper…**, which opens Appearance
+scrolled to its wallpaper section (`cove-appearance --wallpaper`), Display Settings and Enter Edit
+Mode. Plasma's "Desktop and Wallpaper" dialog is out of the menu and its Ctrl+Shift+D shortcut is
+cleared; System Settings' Wallpaper page is hidden (a kiosk restriction in `/etc/xdg/kdeglobals`).
+Appearance runs as one window: opening it again brings the open one forward.
+
 ## Boot and login
 
 GRUB menu hidden (1 s, Shift/Esc shows the themed menu with the snapshot list) → Plymouth →

@@ -6,6 +6,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 DBus)
 find_package(KF6Config REQUIRED)
+find_package(KF6DBusAddons REQUIRED)
+find_package(KF6WindowSystem REQUIRED)
+# The desktop right-click menu plugin (desktopmenu/).
+find_package(KF6CoreAddons REQUIRED)
+find_package(KF6KIO REQUIRED)
+find_package(KF6Service REQUIRED)
+find_package(Plasma REQUIRED)
 qt_standard_project_setup(REQUIRES 6.5)
 
 if(NOT COVE_VERSION)
@@ -24,8 +31,20 @@ qt_add_qml_module(cove-appearance
 
 target_link_libraries(cove-appearance PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus
-    KF6::ConfigCore)
+    KF6::ConfigCore KF6::DBusAddons KF6::WindowSystem)
+
+# ---- Desktop right-click menu: a Plasma containment-actions plugin, loaded by plasmashell.
+add_library(cove_desktopmenu MODULE desktopmenu/desktopmenu.cpp desktopmenu/org.cove.desktopmenu.json)
+set_target_properties(cove_desktopmenu PROPERTIES PREFIX "" OUTPUT_NAME org.cove.desktopmenu)
+target_link_libraries(cove_desktopmenu PRIVATE
+    Qt6::Core Qt6::Gui Plasma::Plasma KF6::CoreAddons KF6::KIOGui KF6::Service)
 
 include(GNUInstallDirs)
+if(NOT QT6_INSTALL_PLUGINS)
+    set(QT6_INSTALL_PLUGINS "${CMAKE_INSTALL_LIBDIR}/qt6/plugins")
+endif()
 install(TARGETS cove-appearance RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES org.cove.appearance.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(TARGETS cove_desktopmenu LIBRARY DESTINATION ${QT6_INSTALL_PLUGINS}/plasma/containmentactions)
+# New users get the Cove menu on the desktop (Plasma reads this group before its shell defaults).
+install(FILES desktopmenu/plasma-org.kde.plasma.desktop-appletsrc DESTINATION ${CMAKE_INSTALL_FULL_SYSCONFDIR}/skel/.config)
