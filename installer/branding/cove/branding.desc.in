@@ -7,8 +7,8 @@ welcomeExpandingLogo: false
 windowExpanding: fullscreen
 windowSize: 1024px,680px
 windowPlacement: center
-sidebar: qml
-navigation: qml
+sidebar: qml,top
+navigation: qml,bottom
 
 strings:
   productName: "Cove"
@@ -29,7 +29,7 @@ images:
   productWelcome: "cove-logo-512.png"
 
 style:
-  SidebarBackground: "@color.light.chrome@"
+  SidebarBackground: "#F7F8FC"            # behind the QML top bar; CoveUi.js bg
   SidebarText: "@color.light.chromeText@"
   SidebarTextCurrent: "@color.light.onAccent@"
   SidebarBackgroundCurrent: "@color.light.accent@"

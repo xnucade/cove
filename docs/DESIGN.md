@@ -224,12 +224,50 @@ Cove Defaults" puts the token values back. System Settings stays available for e
 
 ## Boot and login
 
-GRUB menu hidden (1 s, Shift/Esc shows the themed menu with the snapshot list) → Plymouth
-(logo, thin progress line, themed password field for encrypted disks) → SDDM (clock, avatar,
-password pill on a blurred wallpaper) → Plasma splash (logo + progress) → desktop.
+GRUB menu hidden (1 s, Shift/Esc shows the themed menu with the snapshot list) → Plymouth →
+SDDM (clock, avatar, password pill on a blurred wallpaper) → Plasma splash (logo + progress) →
+desktop.
+
+Plymouth: a still of the dark aurora (`aurora.png`, rendered small by the generator and scaled
+once at boot) fades up, the logo rises in over a soft glow that breathes on a ~5 s cycle, and a
+thin white line under it fills, eased, with boot progress. Shutdown and reboot show the logo only.
+Encrypted disks get a frosted pill with a padlock and dots in the line's place.
+
+**The intro.** The live session and the first login open with the same animation
+(`apps/cove-hello/Intro.qml`): the aurora wakes, the Cove mark fills and its waves draw on, then
+"Welcome" cycles through eight languages (blur + letter-spacing settle) before the title lands.
+Any click or key skips it. Shared pieces: `Aurora.qml` (dark or light, five drifting washes),
+`CoveMark.qml` (the logo as shapes, with draw-on and glow), `PillButton.qml`.
+
+**First login** (`cove-hello`, autostart once per user; `cove-hello --again` replays it): the
+intro → *Get Started* → choose Light, Dark or Auto on miniature desktops → three tips → *Start
+Using Cove*. It never runs in the live session.
 
 ## Installer
 
-Six screens: Welcome · Location · Keyboard · Disk · Account · Review, then Installing (slides)
-and Done. Sidebar of step pills, Back/Continue bottom right, Cancel bottom left. In the live
-session a separate welcome window offers **Try Cove** or **Install Cove** first.
+In the live session the welcome window plays the intro, then offers **Try Cove** (glass pill)
+or **Install Cove** (solid pill).
+
+Calamares runs its QML ("q") modules with every page drawn by Cove
+(`installer/branding/cove/<module>.qml`): Welcome · Location · Keyboard · Disk · Account ·
+Review, then Installing and Done. Fullscreen, light, page colour `#F7F8FC`, white cards with
+hairlines, pill buttons; shared bits are `CoveUi.js` (palette + sizes from the tokens),
+`PageScaffold` (title block, rise-in, scroll only on overflow, `compact` for list pages),
+`CoveList` / `CoveSelect` (searchable lists, popover picker), `CoveField`, `CoveButton`,
+`CoveIcon` (drawn 24-grid icons).
+- Top bar (`calamares-sidebar.qml`, `sidebar: qml,top`): mark + name, the steps with ticks for
+  the done ones and a track filling to the current one.
+- Bottom bar (`calamares-navigation.qml`): Cancel left, Back + Continue right; hidden on Done.
+- Welcome: the mark over a light aurora, language picker, a live "checking this computer" card.
+- Location: region chips, a searchable city list, language and formats with readable names.
+- Keyboard: layout and variant lists side by side, model picker, a box to try it.
+- Account: initials avatar, name / username / computer name, password + confirm (show/hide),
+  one status line, automatic-login switch.
+- Review: one card per step, staggered in.
+- Installing (`show.qml`): breathing mark over the light aurora, one note about Cove at a time
+  (8 s), dots; Calamares' own progress line and step text below are styled in the QSS.
+- Done: a ring closes and a check draws on, then *Restart Now* / *Keep Exploring*; on failure a
+  cross, the message and copyable details.
+- The disk page is still Calamares' widget page; the generated `stylesheet.qss` matches it to
+  the rest (cards, pills, radio dots, thin progress line).
+

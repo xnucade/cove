@@ -1,109 +1,93 @@
-/* Cove live welcome: the first thing after the live session starts.
-   Exit code 0 = Try Cove (just close), 10 = Install Cove (the wrapper starts the installer). */
+/* Cove live welcome: the first thing after the live session starts. The Cove intro plays,
+   then two choices rise in under the title.
+   Exit code 0 = Try Cove (just close), 10 = Install Cove (the wrapper starts the installer).
+   Aurora, CoveMark, Intro and PillButton come from apps/cove-hello (copied in at package time). */
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Window
 import "CoveTokens.js" as T
 
 Window {
     id: win
-    readonly property var p: T.light
-    readonly property int dur: T.motion.normal
     visibility: Window.FullScreen
-    color: p.background
+    color: "#04070F"
     title: qsTr("Welcome to Cove")
 
-    Image {
+    property bool leaving: false
+
+    function leave(code) {
+        if (leaving) return;
+        leaving = true;
+        exitCode = code;
+        fadeOut.start();
+    }
+    property int exitCode: 0
+
+    Item {
+        id: stage
         anchors.fill: parent
-        source: "file:///usr/share/wallpapers/" + T.defaultWallpaper + "/contents/images/" + T.wallpaperImage
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-    }
 
-    Rectangle {
-        id: card
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 64, 520)
-        height: content.implicitHeight + 80
-        radius: T.radius.card + 6
-        color: win.p.surface
-        opacity: 0
-        scale: 0.98
-        Component.onCompleted: { opacity = 1; scale = 1; tryButton.forceActiveFocus() }
-        Behavior on opacity { NumberAnimation { duration: win.dur * 2; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: win.dur * 2; easing.type: Easing.OutCubic } }
-        border.color: win.p.border
+        Intro {
+            id: intro
+            anchors.fill: parent
+            dark: true
+            title: qsTr("Welcome to Cove")
+            subtitle: qsTr("Try Cove right now without changing anything on this computer, or install it. You can always start the installer later from the dock.")
+            Component.onCompleted: start()
+            onFinished: choices.show()
+        }
 
-        Column {
-            id: content
-            anchors.centerIn: parent
-            width: parent.width - 80
-            spacing: 14
+        Row {
+            id: choices
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: intro.contentTop + (1 - shown) * 24
+            spacing: 16
+            opacity: shown
+            visible: shown > 0
+            enabled: shown === 1
 
-            Image {
-                anchors.horizontalCenter: parent.horizontalCenter
-                source: "file:///usr/share/icons/hicolor/scalable/apps/cove-logo.svg"
-                sourceSize.width: 88
-                sourceSize.height: 88
-                Accessible.ignored: true
+            property real shown: 0
+            function show() { reveal.start(); installButton.forceActiveFocus(); }
+            NumberAnimation on shown { id: reveal; running: false; to: 1; duration: 700; easing.type: Easing.OutCubic }
+
+            PillButton {
+                id: tryButton
+                dark: true
+                kind: "glass"
+                text: qsTr("Try Cove")
+                onClicked: win.leave(0)
+                KeyNavigation.right: installButton
             }
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Welcome to Cove")
-                color: win.p.text
-                font.family: T.font.display.family
-                font.pointSize: T.font.display.size
-                font.weight: Font.Light
-                Accessible.role: Accessible.Heading
+            PillButton {
+                id: installButton
+                dark: true
+                kind: "solid"
+                text: qsTr("Install Cove")
+                onClicked: win.leave(10)
+                KeyNavigation.left: tryButton
             }
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: qsTr("Try Cove without changing anything on this computer, or install it now. You can start the installer later from the dock.")
-                color: win.p.textSecondary
-                font.family: T.font.ui.family
-                font.pointSize: T.font.ui.size + 2
-                lineHeight: 1.2
-            }
-            Item { width: 1; height: 12 }
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 12
-                CoveButton { id: tryButton; text: qsTr("Try Cove"); onClicked: Qt.exit(0); KeyNavigation.right: installButton }
-                CoveButton { id: installButton; text: qsTr("Install Cove"); primary: true; onClicked: Qt.exit(10); KeyNavigation.left: tryButton }
-            }
+        }
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 36
+            opacity: choices.shown * 0.55
+            text: qsTr("Use the arrow keys and Enter, or click.")
+            color: "#FFFFFF"
+            font.family: T.font.ui.family
+            font.pixelSize: 13
         }
     }
 
-    Shortcut { sequence: "Escape"; onActivated: Qt.exit(0) }
-
-    component CoveButton: Button {
-        id: b
-        // Inline components cannot see the outer file's ids, so the palette comes in here.
-        readonly property var p: T.light
-        property bool primary: false
-        implicitWidth: 168
-        implicitHeight: 44
-        font.family: T.font.ui.family
-        font.pointSize: T.font.ui.size + 2
-        contentItem: Text {
-            text: b.text; font: b.font
-            color: b.primary ? b.p.onAccent : b.p.text
-            horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+    // Leaving: everything sinks back into the dark before the window closes.
+    SequentialAnimation {
+        id: fadeOut
+        ParallelAnimation {
+            NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 520; easing.type: Easing.InCubic }
+            NumberAnimation { target: stage; property: "scale"; to: 1.03; duration: 520; easing.type: Easing.InCubic }
         }
-        background: Rectangle {
-            radius: T.radius.control + 2
-            color: b.primary ? (b.down ? Qt.darker(b.p.accent, 1.15) : (b.hovered ? b.p.accentHover : b.p.accent))
-                             : (b.down ? b.p.chrome : (b.hovered ? b.p.background : b.p.surface))
-            border.width: b.activeFocus ? 2 : (b.primary ? 0 : 1)
-            border.color: b.activeFocus ? (b.primary ? b.p.onAccent : b.p.accent) : b.p.border
-            Behavior on color { ColorAnimation { duration: T.motion.fast } }
-        }
-        Keys.onReturnPressed: clicked()
-        Keys.onEnterPressed: clicked()
-        Keys.onSpacePressed: clicked()
-        Accessible.name: text
+        ScriptAction { script: Qt.exit(win.exitCode) }
     }
+
+    Shortcut { sequence: "Escape"; onActivated: intro.done ? win.leave(0) : intro.skip() }
 }

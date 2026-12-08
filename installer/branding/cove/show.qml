@@ -1,95 +1,164 @@
-/* Cove installer slideshow (slideshowAPI 2). Calamares shows its own progress bar and step text
-   beneath this; slides advance every 9 s, or with the arrow keys. */
+/* Installer · Installing (slideshowAPI 2): a breathing Cove mark over a slow light aurora, and
+   one short line about Cove at a time. Calamares draws its progress bar and step text beneath
+   this (styled in stylesheet.qss as #exec-progress and #exec-message). */
 import QtQuick
-import calamares.slideshow 1.0
-import "CoveTokens.js" as T
+import "CoveUi.js" as U
 
-Presentation {
-    id: presentation
-    readonly property var p: T.light
+Item {
+    id: show
 
-    function onActivate() { presentation.currentSlide = 0; advance.restart() }
-    function onLeave() { advance.stop() }
+    property bool activatedInCalamares: false
+    property int current: 0
 
-    Timer {
-        id: advance
-        interval: 9000
-        repeat: true
-        running: presentation.activatedInCalamares
-        onTriggered: presentation.goToNextSlide()
+    function onActivate() { show.current = 0; intro.restart(); }
+    function onLeave() { cycle.stop(); }
+
+    readonly property var notes: [
+        { title: qsTr("Installing Cove"),
+          body: qsTr("This takes a few minutes. Nothing needs you until it's done.") },
+        { title: qsTr("Every update can be undone"),
+          body: qsTr("Cove takes a snapshot before each update. If something goes wrong, start from an earlier one in the boot menu.") },
+        { title: qsTr("Apps from Discover"),
+          body: qsTr("Discover installs apps from Flathub and Arch Linux, and keeps all of them up to date.") },
+        { title: qsTr("Find anything"),
+          body: qsTr("Press Super + Space to search apps, files and settings, or to do quick maths.") },
+        { title: qsTr("Light, dark or automatic"),
+          body: qsTr("Cove follows the time of day. You can choose a look of your own on first login.") },
+        { title: qsTr("Always current"),
+          body: qsTr("Cove updates a little at a time, so there's never a big upgrade to wait for.") }
+    ]
+
+    Rectangle { anchors.fill: parent; color: U.bg }
+    Aurora {
+        anchors.fill: parent
+        dark: false
+        intensity: 1
+        running: show.visible
+    }
+    Rectangle {
+        anchors.top: parent.top; width: parent.width; height: 90
+        gradient: Gradient {
+            GradientStop { position: 0; color: U.bg }
+            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+        }
+    }
+    Rectangle {
+        anchors.bottom: parent.bottom; width: parent.width; height: 90
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0) }
+            GradientStop { position: 1; color: U.bg }
+        }
     }
 
-    Rectangle { anchors.fill: parent; color: presentation.p.surface; z: -1 }
+    Column {
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: -10
+        width: Math.min(parent.width - 96, 560)
+        spacing: 0
 
-    component CoveSlide: Slide {
-        id: s
-        // Inline components cannot see the outer file's ids, so the palette comes in here.
-        readonly property var p: T.light
-        property string heading
-        property string body
-        property string glyph
-        Column {
-            anchors.centerIn: parent
-            width: Math.min(parent.width * 0.7, 560)
-            spacing: 18
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 72; height: 72; radius: T.radius.card
-                color: s.p.background
-                border.color: s.p.border
-                Text {
-                    anchors.centerIn: parent
-                    text: s.glyph
-                    font.pointSize: 28
-                    color: s.p.accent
+        CoveMark {
+            id: mark
+            anchors.horizontalCenter: parent.horizontalCenter
+            size: 104
+            glow: 0.6
+            opacity: 0
+            SequentialAnimation on breathe {
+                running: show.visible
+                loops: Animation.Infinite
+                NumberAnimation { from: 0; to: 1; duration: 2200; easing.type: Easing.InOutSine }
+                NumberAnimation { from: 1; to: 0; duration: 2200; easing.type: Easing.InOutSine }
+            }
+            scale: 0.9
+        }
+
+        Item { width: 1; height: 44 }
+
+        // The note: old one lifts away, new one rises in.
+        Item {
+            id: stage
+            width: parent.width
+            height: 110
+            clip: false
+
+            Repeater {
+                model: show.notes.length
+                Column {
+                    id: note
+                    required property int index
+                    readonly property bool on: index === show.current
+                    width: stage.width
+                    spacing: 10
+                    opacity: on ? 1 : 0
+                    property real lift: on ? 0 : (index < show.current ? -16 : 16)
+                    transform: Translate { y: note.lift }
+                    Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutCubic } }
+                    Behavior on lift { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+                    visible: opacity > 0
+
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: show.notes[note.index].title
+                        color: U.ink
+                        font.family: U.font
+                        font.pixelSize: 28
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: -0.6
+                    }
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: show.notes[note.index].body
+                        color: U.inkSoft
+                        font.family: U.font
+                        font.pixelSize: 16
+                        lineHeight: 1.3
+                    }
                 }
             }
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: s.heading
-                color: s.p.text
-                font.family: T.font.display.family
-                font.pointSize: 22
-                font.weight: Font.Light
-                wrapMode: Text.WordWrap
-            }
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: s.body
-                color: s.p.textSecondary
-                font.family: T.font.ui.family
-                font.pointSize: T.font.ui.size + 2
-                lineHeight: 1.25
-                wrapMode: Text.WordWrap
+        }
+
+        // Which note: small dots.
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 7
+            opacity: mark.opacity * 0.9
+            Repeater {
+                model: show.notes.length
+                Rectangle {
+                    required property int index
+                    width: index === show.current ? 18 : 6
+                    height: 6
+                    radius: 3
+                    color: index === show.current ? U.accent : U.lineStrong
+                    Behavior on width { NumberAnimation { duration: U.slow; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: U.slow } }
+                }
             }
         }
     }
 
-    CoveSlide {
-        glyph: "≈"
-        heading: qsTr("Welcome to Cove")
-        body: qsTr("A calm, focused desktop built on Arch Linux and KDE Plasma. This takes a few minutes; nothing needs your attention until it's done.")
+    SequentialAnimation {
+        id: intro
+        ParallelAnimation {
+            NumberAnimation { target: mark; property: "opacity"; from: 0; to: 1; duration: 1200; easing.type: Easing.OutCubic }
+            NumberAnimation { target: mark; property: "scale"; from: 0.9; to: 1; duration: 1400; easing.type: Easing.OutBack }
+        }
+        ScriptAction { script: cycle.restart() }
     }
-    CoveSlide {
-        glyph: "⟲"
-        heading: qsTr("Every update is undoable")
-        body: qsTr("Cove snapshots your system before each update. If something goes wrong, pick an earlier snapshot from the boot menu (hold Shift while starting) and keep it.")
+
+    Timer {
+        id: cycle
+        interval: 8000
+        repeat: true
+        onTriggered: show.current = (show.current + 1) % show.notes.length
     }
-    CoveSlide {
-        glyph: "▦"
-        heading: qsTr("Apps from Discover")
-        body: qsTr("Discover is Cove's app store. It installs apps from Flathub and Arch Linux and keeps everything up to date.")
-    }
-    CoveSlide {
-        glyph: "⌕"
-        heading: qsTr("Find anything")
-        body: qsTr("Press Super + Space to search apps, files, settings and the web, or to do quick maths and unit conversions.")
-    }
-    CoveSlide {
-        glyph: "◐"
-        heading: qsTr("Light, dark or automatic")
-        body: qsTr("Cove follows the time of day by default. Change it any time in System Settings → Colours & Themes.")
-    }
+
+    // Arrow keys step through the notes.
+    focus: true
+    Keys.onRightPressed: { show.current = (show.current + 1) % notes.length; cycle.restart(); }
+    Keys.onLeftPressed: { show.current = (show.current + notes.length - 1) % notes.length; cycle.restart(); }
+    Component.onCompleted: if (!activatedInCalamares) intro.restart()
 }

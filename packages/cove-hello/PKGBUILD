@@ -1,0 +1,22 @@
+# Maintainer: Cove <https://github.com/xnucade/cove>
+# Cove first-login welcome: the intro animation (aurora, the Cove mark drawing itself, greetings),
+# then "choose a look" and a few tips. Pure QML run by Qt's qml tool; source in apps/cove-hello,
+# CoveTokens.js from the design generator. The live welcome (cove-installer) reuses the same intro.
+source "${COVE_CONF:-${startdir}/../../cove.conf}"
+
+pkgname=cove-hello
+pkgver=${COVE_VERSION}
+pkgrel=1
+pkgdesc="Cove first-login welcome animation and setup"
+arch=('any')
+url="${COVE_HOME_URL}"
+license=('MIT')
+depends=('qt6-declarative' 'plasma-workspace' 'kconfig')
+
+package() {
+    : "${COVE_ROOT:?set by scripts/build.sh}" "${COVE_GENERATED:?set by scripts/build.sh}"
+    local src="${COVE_ROOT}/apps/cove-hello"
+    install -Dm644 "${src}"/*.qml "${COVE_GENERATED}/qml/CoveTokens.js" -t "${pkgdir}/usr/share/cove/hello/"
+    install -Dm755 "${src}/cove-hello" -t "${pkgdir}/usr/bin/"
+    install -Dm644 "${src}/cove-hello.desktop" -t "${pkgdir}/etc/xdg/autostart/"
+}

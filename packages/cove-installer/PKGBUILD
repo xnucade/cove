@@ -29,13 +29,17 @@ package() {
     if grep -q '@[A-Za-z_.]*@' "${brand}/branding.desc"; then
         echo "unrendered placeholder in branding.desc" >&2; return 1
     fi
-    install -m644 "${src}"/branding/cove/*.qml "${brand}/"
+    # QML pages + panels, and the shared pieces they use from the first-login welcome.
+    install -m644 "${src}"/branding/cove/*.qml "${src}/branding/cove/CoveUi.js" \
+                  "${COVE_ROOT}"/apps/cove-hello/{Aurora,CoveMark}.qml "${brand}/"
     install -m644 "${gen}/qml/CoveTokens.js" "${gen}/calamares/stylesheet.qss" \
                   "${gen}/branding/cove-logo-256.png" "${gen}/branding/cove-logo-512.png" "${brand}/"
 
     install -Dm755 "${src}"/scripts/cove-target-{prepare,configure,hardware,snapshot} -t "${pkgdir}/usr/lib/cove/installer/"
 
-    install -Dm644 "${src}/launcher/Welcome.qml" "${gen}/qml/CoveTokens.js" -t "${pkgdir}/usr/share/cove/welcome/"
+    # The live welcome plays the same intro as the first-login welcome (apps/cove-hello).
+    install -Dm644 "${src}/launcher/Welcome.qml" "${gen}/qml/CoveTokens.js" \
+                   "${COVE_ROOT}"/apps/cove-hello/{Aurora,CoveMark,Intro,PillButton}.qml -t "${pkgdir}/usr/share/cove/welcome/"
     install -Dm755 "${src}/launcher/cove-welcome" "${src}/launcher/cove-installer" -t "${pkgdir}/usr/bin/"
     install -Dm644 "${src}/launcher/cove-installer.desktop" -t "${pkgdir}/usr/share/applications/"
     install -Dm644 "${src}/launcher/cove-welcome.desktop" -t "${pkgdir}/etc/xdg/autostart/"

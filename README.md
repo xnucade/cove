@@ -7,7 +7,8 @@ built with `archiso`. x86_64, UEFI only.
 > themed Plasma live session with **Try Cove / Install Cove**; the installer sets up Btrfs with
 > snapshots and boot-menu rollback. The desktop has frosted "liquid" glass, rounded windows,
 > geometry animations and an **Appearance** app for accent, wallpaper, dock, glass and motion.
-> The Setup Assistant (M4) and hardware polish (M5) come next.
+> Boot, the live welcome and the first login open with an animated intro, and the installer
+> is Cove's own set of pages. The rest of the Setup Assistant (M4) and hardware polish (M5) come next.
 > The earlier Fedora Atomic prototype lives on the `fedora-atomic` branch.
 
 ## Repo layout
@@ -22,10 +23,12 @@ packages/                 PKGBUILDs for everything Cove owns -> local pacman rep
   cove-photo-wallpapers/  ten 5K photos from Wikimedia Commons (pinned, credited)
   cove-settings/          /etc/xdg defaults, effects guard, zram, About This Computer, snapshot restore
   cove-appearance/        builds apps/cove-appearance
-  cove-installer/         Calamares config + branding, live welcome (live only)
+  cove-installer/         Calamares config + QML pages, live welcome (live only)
+  cove-hello/             builds apps/cove-hello: first-login intro, look picker, tips
   calamares/ ckbcomp/     vendored from the AUR (BUILD_ORDER builds them first)
   kwin-effect*/ bibata-*  vendored AUR add-ons: blur, corners, geometry animation, cursors
 apps/cove-appearance/     Appearance app (Qt 6 / Kirigami)
+apps/cove-hello/          first-login welcome + the shared intro (aurora, mark, greetings)
 design/tokens.json        every colour, font, size, timing (single source of truth)
 design/generate.py        tokens -> every themed asset (see docs/DESIGN.md)
 design/templates/         QML/JS/ini templates with @token@ placeholders
@@ -148,4 +151,5 @@ never rolled back. Details in [docs/DECISIONS.md](docs/DECISIONS.md).
 - NVIDIA drivers are installed only when the installer has internet access.
 - Bottom window corners are square (Aurorae limit).
 - The installer shows progress but no time estimate.
-- First-boot Setup Assistant (M4) isn't there yet.
+- The first-login welcome covers the look and a few tips; accounts, privacy and the rest of the
+  Setup Assistant (M4) aren't there yet.

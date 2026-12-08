@@ -1,72 +1,112 @@
-/* Cove installer: step list on the left. Colours and sizes come from CoveTokens.js (generated). */
+/* Cove installer: the bar across the top (branding.desc: sidebar: qml,top).
+   The Cove mark on the left, the steps in the middle with a thin track that fills as you go. */
 import io.calamares.ui 1.0
 import io.calamares.core 1.0
 
 import QtQuick
-import QtQuick.Layouts
-import "CoveTokens.js" as T
+import "CoveUi.js" as U
 
 Rectangle {
-    id: sidebar
-    readonly property var p: T.light
-    color: p.chrome
-    width: 232
+    id: bar
+    color: U.bg
+    height: 76
+    implicitHeight: 76
 
-    ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 20
-        spacing: 4
+    readonly property int current: ViewManager.currentStepIndex
 
-        Image {
-            Layout.alignment: Qt.AlignLeft
-            Layout.bottomMargin: 28
-            source: "file:/" + Branding.imagePath(Branding.ProductLogo)
-            sourceSize.width: 44
-            sourceSize.height: 44
-            Accessible.name: "Cove"
+    Row {
+        id: brand
+        anchors.left: parent.left
+        anchors.leftMargin: 28
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 10
+        CoveMark { size: 28; glow: 0; anchors.verticalCenter: parent.verticalCenter }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Cove"
+            color: U.ink
+            font.family: U.font
+            font.pixelSize: 17
+            font.weight: Font.DemiBold
+            font.letterSpacing: -0.2
         }
+    }
 
-        Repeater {
-            model: ViewManager
-            Rectangle {
-                readonly property bool current: index === ViewManager.currentStepIndex
-                readonly property bool done: index < ViewManager.currentStepIndex
-                Layout.fillWidth: true
-                height: 36
-                radius: T.radius.control
-                color: current ? p.accent : "transparent"
-                Behavior on color { ColorAnimation { duration: T.motion.fast } }
+    Item {
+        id: stepsBox
+        anchors.centerIn: parent
+        width: steps.width
+        height: steps.height + 14
+        visible: bar.width > brand.width * 2 + steps.width + 40
 
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.left: parent.left
-                    anchors.leftMargin: 12
-                    spacing: 10
-                    Rectangle {
+        Row {
+            id: steps
+            spacing: 26
+            Repeater {
+                id: stepRepeater
+                model: ViewManager
+                Item {
+                    id: step
+                    required property int index
+                    required property string display
+                    readonly property bool isCurrent: index === bar.current
+                    readonly property bool isDone: index < bar.current
+                    width: stepLabel.implicitWidth + (isDone ? 20 : 0)
+                    height: 22
+                    Behavior on width { NumberAnimation { duration: U.normal; easing.type: Easing.OutCubic } }
+
+                    CoveIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 8; height: 8; radius: 4
-                        color: current ? p.onAccent : (done ? p.accent : p.border)
+                        kind: "check"
+                        size: 14
+                        weight: 2.4
+                        color: U.accent
+                        opacity: step.isDone ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: U.normal } }
                     }
                     Text {
-                        text: display
-                        color: current ? p.onAccent : (done ? p.chromeText : p.textSecondary)
-                        font.family: T.font.ui.family
-                        font.pointSize: T.font.ui.size + 1
-                        font.weight: current ? Font.DemiBold : Font.Normal
+                        id: stepLabel
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: step.display
+                        color: step.isCurrent ? U.ink : step.isDone ? U.inkSoft : U.inkFaint
+                        font.family: U.font
+                        font.pixelSize: 14
+                        font.weight: step.isCurrent ? Font.DemiBold : Font.Medium
+                        Behavior on color { ColorAnimation { duration: U.normal } }
                     }
                 }
             }
         }
 
-        Item { Layout.fillHeight: true }
-
-        Text {
-            Layout.fillWidth: true
-            text: Branding.string(Branding.VersionedName)
-            color: p.textSecondary
-            font.family: T.font.small.family
-            font.pointSize: T.font.small.size + 1
-            wrapMode: Text.WordWrap
+        // Track under the steps; the fill ends under the middle of the current step.
+        Rectangle {
+            id: track
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 3
+            radius: 1.5
+            color: U.line
+            Rectangle {
+                height: parent.height
+                radius: parent.radius
+                color: U.accent
+                width: {
+                    const item = stepRepeater.itemAt(bar.current);
+                    return item ? item.x + item.width / 2 : 0;
+                }
+                Behavior on width { NumberAnimation { duration: 520; easing.type: Easing.InOutCubic } }
+            }
         }
+    }
+
+    // Compact fallback for narrow windows: "Step 3 of 8 · Keyboard".
+    Text {
+        anchors.centerIn: parent
+        visible: !stepsBox.visible
+        text: qsTr("Step %1 of %2").arg(bar.current + 1).arg(stepRepeater.count)
+        color: U.inkSoft
+        font.family: U.font
+        font.pixelSize: 14
     }
 }

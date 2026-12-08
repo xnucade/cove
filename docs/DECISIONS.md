@@ -2,6 +2,21 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Installer on Calamares' QML modules; one intro for live and first login (M2/M4)
+The user asked for a boot-to-install experience with a proper first-boot animation and a fully
+rewritten installer that feels current. Calamares' widget pages can only be restyled so far with
+a stylesheet, so the installer now uses its QML modules (`welcomeq`, `localeq`, `keyboardq`,
+`usersq`, `summaryq`, `finishedq`) with every page in Cove's branding directory, and QML top and
+bottom bars. Notes:
+- The q modules read `<module>q.conf`, and their jobs run from the q instances, so the exec
+  sequence lists `localeq`, `keyboardq` and `usersq` (not `locale` …).
+- The partition page has no QML version; it stays a widget page styled by the QSS.
+- Welcome's requirement check only reports progress as translated text, so the page treats the
+  check as done once the messages have been quiet for a moment (8 s at most).
+- The intro, aurora and mark are plain QML in `apps/cove-hello`; the live welcome and the
+  installer pages copy them at package time rather than sharing an import path.
+- Plymouth can't run QML, so its aurora is a pre-rendered still from the same washes.
+
 ## Dock: a standalone app instead of a widget in a panel (M3+)
 The user wanted the dock closer to the familiar desk-top dock: icons that magnify under the
 pointer and rise past the glass, a divider before the trash, and a tighter look. A Plasma
