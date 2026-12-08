@@ -61,7 +61,7 @@ image on their own.
   the icons from the clock. An open item is marked by the same soft tile as hover, not an
   underline.
 - **Clock** (`clock.*`, `apps/plasmoids/org.cove.clock`): `ddd d MMM` then the time, both at the
-  status icons' size (Plasma's clock grows with the bar), the date at `clock.dateAlpha`, 12-hour
+  status icons' size (Plasma's clock grows with the bar), in the same colour, 12-hour
   time without a leading zero. Click: a card with today's date, a month grid (weeks start on the
   region's first day, today in the accent, arrows and Today to move) and a link to Date & Time.
 - **Status menu** (`status.*`): one card, sized exactly to its content (no fixed popup size).

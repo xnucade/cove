@@ -1,6 +1,6 @@
 // Cove clock: the date and time at the right end of the top bar, sized like the status icons beside
-// it rather than filling the bar (Plasma's digital clock grows with the panel). The date is
-// quieter than the time. 12-hour time has no leading zero. Click for a month calendar.
+// it rather than filling the bar (Plasma's digital clock grows with the panel). The date is the
+// same colour as the time, a lighter weight. 12-hour time has no leading zero. Click for a month calendar.
 // Settings (Appearance group, the same keys as Plasma's digital clock, which Cove Settings
 // writes): use24hFormat (0 = 12-hour, 1 = region, 2 = 24-hour) and showDate.
 // Sizes and alphas: the clock group in design/tokens.json (CoveTokens.js).
@@ -92,7 +92,7 @@ PlasmoidItem {
             Text {
                 visible: Plasmoid.configuration.showDate
                 text: root.dateText
-                color: Qt.alpha(Kirigami.Theme.textColor, root.tk.dateAlpha)
+                color: Kirigami.Theme.textColor
                 font.family: Kirigami.Theme.defaultFont.family
                 font.pixelSize: root.tk.fontSize
                 renderType: Text.NativeRendering
