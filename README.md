@@ -136,6 +136,24 @@ Versions are `YYYY.MM.patch` plus a codename (`cove.conf`). Tag `vYYYY.MM.patch`
 builds, smoke-tests and attaches the ISO and `SHA256SUMS` to a GitHub release. Release assets
 are capped at 2 GiB; CI fails clearly if the ISO grows past that.
 
+## Updates
+
+Installed systems update through Discover, like any app. Two sources:
+
+- **Cove's own packages** come from the signed `[cove]` repo: the `repo` release on GitHub.
+  Every build of the `arch` branch (later `main`) that passes the smoke test publishes the
+  packages whose contents changed, signed with Cove's key. Shipping a change means merging it.
+- **Arch packages** come from the Arch Linux Archive snapshot Cove has tested
+  (`ARCH_SNAPSHOT` in `cove.conf`). To move everyone forward: bump the date, let CI build and
+  smoke-test it, and the new snapshot reaches installed systems as an update of `cove-updates`.
+
+The installer points pacman at both (`/etc/pacman.d/cove-mirrorlist` and `cove-repo.conf`,
+from `cove-updates`). The live ISO keeps Arch's stock pacman.conf.
+
+**Signing key.** CI reads the private key from the `COVE_REPO_KEY` secret; the public half is
+in `packages/cove-updates/cove.gpg`. Keep a backup of the private key outside the repo: without
+it, new packages can't be signed with a key installed systems trust.
+
 ## Rolling back
 
 Every pacman transaction takes a snapshot before and after (snap-pac); the first one is
@@ -145,8 +163,9 @@ never rolled back. Details in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Known issues (milestones 2–3)
 
-- Installed systems stay on the pinned Arch snapshot and Cove's packages don't update yet: a
-  hosted, signed `[cove]` repo is still to come (see docs/DECISIONS.md).
+- When a snapshot bump and rebuilt Cove packages arrive in the same update, the packages land
+  one sync before the new Arch snapshot; the next check (Discover does this daily) brings the
+  rest. `cove-effects-guard` covers the window effects in between.
 - Encrypted installs use LUKS1 (GRUB unlocks the disk).
 - NVIDIA drivers are installed only when the installer has internet access.
 - Bottom window corners are square (Aurorae limit).

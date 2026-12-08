@@ -1,0 +1,34 @@
+# Maintainer: Cove <https://github.com/xnucade/cove>
+# Cove's update channel: the key Cove's packages are signed with, the [cove] repo (published by CI
+# to the "repo" release on GitHub), and the Arch Linux Archive snapshot Cove has tested. The
+# installer points pacman at these (cove-target-prepare); a new snapshot in cove.conf reaches
+# installed systems as an update of this package.
+source "${COVE_CONF:-${startdir}/../../cove.conf}"
+
+pkgname=cove-updates
+pkgver=${COVE_VERSION}
+pkgrel=1
+pkgdesc="Cove update channel: signing key, Cove's package repo and the tested Arch snapshot"
+arch=('any')
+url="${COVE_HOME_URL}"
+license=('MIT')
+depends=('pacman')
+install=cove-updates.install
+
+package() {
+    local src="${startdir}"
+    install -Dm644 "${src}"/cove{.gpg,-trusted,-revoked} -t "${pkgdir}/usr/share/pacman/keyrings/"
+
+    # Not in backup=(): Cove owns these, and an update must be able to move the snapshot.
+    install -Dm644 /dev/stdin "${pkgdir}/etc/pacman.d/cove-mirrorlist" <<MIRRORS
+# Arch Linux packages for Cove ${COVE_VERSION}: the Arch Linux Archive snapshot Cove has tested.
+# Updated with cove-updates when Cove moves to a newer snapshot; local edits are overwritten.
+Server = https://archive.archlinux.org/repos/${ARCH_SNAPSHOT}/\$repo/os/\$arch
+MIRRORS
+    install -Dm644 /dev/stdin "${pkgdir}/etc/pacman.d/cove-repo.conf" <<REPO
+# Cove's own packages, signed with the key in /usr/share/pacman/keyrings/cove.gpg.
+[cove]
+SigLevel = Required DatabaseRequired
+Server = ${COVE_HOME_URL}/releases/download/repo
+REPO
+}

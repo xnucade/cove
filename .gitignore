@@ -8,3 +8,4 @@ cosign.private
 packages/*/src/
 packages/*/pkg/
 packages/cove-photo-wallpapers/*.jpg
+cove-repo.key

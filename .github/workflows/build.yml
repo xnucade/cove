@@ -28,6 +28,12 @@ jobs:
           df -h /
 
       - name: Build ISO (privileged Arch container)
+        env:
+          # Each build's own package release number; see scripts/build.sh.
+          COVE_PKGREL: ${{ github.run_number }}
+          # The update channel signs and stages packages only for the branch Cove is released
+          # from (arch, until it is merged into main).
+          COVE_SIGN_KEY: ${{ (github.head_ref == 'arch' || github.ref == 'refs/heads/main') && secrets.COVE_REPO_KEY || '' }}
         run: make iso ENGINE=docker
 
       - name: Take ownership of build output
@@ -46,6 +52,12 @@ jobs:
 
       - name: Smoke test (headless boot to Plasma)
         run: scripts/smoke-test.sh
+
+      - name: Publish package updates (after a passing smoke test)
+        if: github.head_ref == 'arch' || github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/repo-publish.sh
 
       - name: Upload smoke-test logs
         if: always()

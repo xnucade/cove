@@ -33,5 +33,13 @@ done
 # 3. pacman keyring: the live system keeps it on a tmpfs, so the copy is empty.
 rm -rf /etc/pacman.d/gnupg
 pacman-key --init >/dev/null
-pacman-key --populate archlinux >/dev/null
+pacman-key --populate archlinux cove >/dev/null
 log "pacman keyring initialised"
+
+# 4. Updates (cove-updates): Arch packages from the snapshot Cove has tested, which an update of
+#    cove-updates moves forward, and Cove's own packages from the signed [cove] repo. The live
+#    system keeps Arch's stock pacman.conf; only installed systems are pointed here.
+sed -i 's|^Include = /etc/pacman.d/mirrorlist$|Include = /etc/pacman.d/cove-mirrorlist|' /etc/pacman.conf
+grep -q '^Include = /etc/pacman.d/cove-repo.conf' /etc/pacman.conf ||
+    printf '\n# Cove packages (cove-updates)\nInclude = /etc/pacman.d/cove-repo.conf\n' >> /etc/pacman.conf
+log "updates: Arch snapshot $(sed -n 's|^Server = .*/repos/\([0-9/]*\)/.*|\1|p' /etc/pacman.d/cove-mirrorlist) + [cove]"

@@ -62,8 +62,13 @@ for dir in "$ROOT"/packages/*/; do
     name="$(basename "$dir")"
     [[ " ${order[*]} " == *" $name "* ]] || order+=("$name")
 done
+# Every build gets its own pkgrel (CI passes its run number), so packages that changed are newer
+# than the published ones; scripts/repo-prepare.sh only publishes the ones whose contents changed.
+COVE_PKGREL="${COVE_PKGREL:-1}"
+[[ $COVE_PKGREL =~ ^[1-9][0-9]*$ ]] || die "COVE_PKGREL must be a positive whole number"
 for name in "${order[@]}"; do
     cp -a "$ROOT/packages/$name" "$BUILD/pkgsrc/$name"
+    sed -i "s/^pkgrel=.*/pkgrel=${COVE_PKGREL}/" "$BUILD/pkgsrc/$name/PKGBUILD"
 done
 # A package may list download locations for a source file in a "mirrors" file ("<file> <url>"
 # per line, tried in order, upstream first). The first that answers is saved next to the
@@ -98,6 +103,14 @@ for name in "${order[@]}"; do
     pacman -U --noconfirm --needed "$built" >/dev/null
 done
 repo-add --quiet "$REPO/cove.db.tar.gz" "$REPO"/*.pkg.tar.zst
+
+# ---- 2b. Update channel: sign what changed against the published [cove] repo ---------------
+# Only with the signing key (CI, on the branch Cove is released from). Unchanged packages are
+# swapped for the published files, so the ISO ships exactly what installed systems get.
+if [[ -n ${COVE_SIGN_KEY:-} ]]; then
+    log "Preparing the update channel"
+    "$ROOT/scripts/repo-prepare.sh" "$REPO" "$BUILD/publish"
+fi
 
 # ---- 3. Render the archiso profile ----------------------------------------
 log "Rendering profile (snapshot ${ARCH_SNAPSHOT}, Cove ${COVE_VERSION} ${COVE_CODENAME})"

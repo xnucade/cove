@@ -2,6 +2,28 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Updates: a signed [cove] repo on GitHub Releases, Arch in tested snapshots (M3+)
+Until now installed systems never updated: Cove's packages only existed inside the ISO. The user
+wanted shipping a change to need nothing more than merging it, and chose GitHub Releases over
+hosting a repo on their own domain. How it works:
+- CI builds every package with its run number as `pkgrel`. `scripts/repo-prepare.sh` compares a
+  fingerprint of each package's contents (files and metadata without version or build date)
+  with the published `fingerprints.txt`; only changed packages are signed and uploaded, and the
+  ISO carries the published files for the rest, so it ships exactly what installed systems
+  have. `scripts/repo-publish.sh` uploads to the `repo` release after the smoke test passes:
+  packages, then the signed databases, then the fingerprints, and deletes superseded files
+  last, so a run that stops halfway leaves a usable repo.
+- Signing: a GPG (ed25519) key, since pacman checks GPG signatures (cosign can't be used).
+  Private half in the `COVE_REPO_KEY` secret, public half shipped in `cove-updates` and
+  populated by the installer. Only builds of `arch` (later `main`) get the key.
+- Arch packages: installed systems read `/etc/pacman.d/cove-mirrorlist` (from `cove-updates`)
+  instead of following Arch day by day. Bumping `ARCH_SNAPSHOT` republishes `cove-updates`, so
+  everyone moves to a snapshot that passed the build and smoke test. Snapshots before and after
+  every update (snap-pac) are the safety net.
+- Release assets can't contain `:`, so Cove packages must not use an epoch.
+- The Arch Linux Archive asks not to be used as a mirror for heavy traffic. Fine at Cove's
+  size; if that changes, point `cove-mirrorlist` at a mirror Cove syncs to its snapshot.
+
 ## Our own app and folder icons over Papirus (M3+)
 Papirus, Tela Circle and Colloid were compared on the live machine: under Cove's layer the dock
 looked almost the same with each, and only Files changed. The user chose to draw our own rather
@@ -350,11 +372,10 @@ GRUB unlocks the disk itself (no separate `/boot`), and GRUB's LUKS2 support doe
 Argon2. Calamares is set to `luksGeneration: luks1`. Revisit when GRUB handles Argon2 or Cove
 moves to systemd-boot + UKIs.
 
-## Installed systems follow the pinned snapshot (M2, known limitation)
+## Installed systems follow the pinned snapshot (M2)
 The ISO and the installed system use the Arch Linux Archive snapshot in `cove.conf`, so what was
-tested is what gets installed. Until a hosted, signed `[cove]` repo exists, installed systems
-stay on that snapshot (and Cove's own packages don't update). Next step: host the repo, move
-installed systems to a rolling mirror plus `[cove]`.
+tested is what gets installed. Since the update channel (below), installed systems follow the
+snapshot as Cove moves it.
 
 ## Live welcome window before Calamares (M2)
 Calamares can't offer "Try" without a cancel-confirmation dialog, so the live session starts with

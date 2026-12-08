@@ -4,7 +4,8 @@ include cove.conf
 ENGINE  ?= $(shell command -v podman 2>/dev/null || command -v docker 2>/dev/null)
 IMAGE   := cove-builder:$(subst /,,$(ARCH_SNAPSHOT))
 # label=disable: SELinux hosts (Fedora) otherwise block the build's bind mounts.
-RUNOPTS := --rm --privileged --security-opt label=disable -v $(CURDIR):/cove
+# COVE_PKGREL / COVE_SIGN_KEY pass through from the environment when set (CI's update channel).
+RUNOPTS := --rm --privileged --security-opt label=disable -v $(CURDIR):/cove -e COVE_PKGREL -e COVE_SIGN_KEY
 
 .PHONY: iso builder vm vm-fresh smoke clean
 
