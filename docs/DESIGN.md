@@ -103,14 +103,16 @@ image on their own.
   to remove it (the label reads "Remove from Dock"). Drag an app in from the launcher or a file
   manager and the icons part where it will land; drop files on an app to open them with it, or
   on the trash to trash them. The trash fills when it has something in it, opens in Files, and
-  its menu empties it. The app grid opens the launcher card flush with the dock: its leading
-  edge lines up with the glass's, and it stands off the glass by `space.dockGap`. The dock
-  dodges windows by default (hides while one overlaps it), or auto-hides, or stays put and keeps
-  windows clear of it; hidden, it slides into the edge (`dock.hideDelay`, `dock.hideMs`) and
-  comes back when the pointer or a drag reaches the edge (`dock.edgeStrip`). Pins and settings
-  live in `covedockrc` (`Launchers`, `Size`, `Position` bottom/left/right, `Hiding`
-  dodge/autohide/never, `Magnify`, `MagnifyScale`); with no pins saved it shows Cove's default
-  apps. Live session adds "Install Cove" first.
+  its menu empties it. The app grid opens the launcher card flush with the dock, standing off
+  the glass by `space.dockGap`: on a bottom dock it's as long as the glass (as many
+  `launcher.tileWidth` columns as fit, stretched to fill, at least `launcher.compactColumns`),
+  on a side dock its top lines up with the glass's. The dock dodges windows by default (hides
+  while one overlaps it), or auto-hides, or stays put and keeps windows clear of it; hidden, it
+  slides into the edge (`dock.hideDelay`, `dock.hideMs`) and comes back when the pointer or a
+  drag reaches the edge (`dock.edgeStrip`). Pins and settings live in `covedockrc` (`Launchers`,
+  `Size`, `Position` bottom/left/right, `Hiding` dodge/autohide/never, `Magnify`,
+  `MagnifyScale`); with no pins saved it shows Cove's default apps. Live session adds "Install
+  Cove" first.
 - **Launcher** (`launcher.*`, `apps/plasmoids/org.cove.launcher`): Cove's own app launcher, the
   same card on the dock's app grid and on the top bar's logo. A rounded glass card: a
   search pill on top, then **Pinned** apps as a grid of icon tiles with an "All apps" pill, and

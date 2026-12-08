@@ -42,6 +42,8 @@ Window {
         id: host
 
         readonly property bool compact: false
+        // As long as the dock (a bottom dock), so the card lines up with it at both ends.
+        readonly property int fitWidth: win.dock && !win.dock.vertical ? Math.round(win.dock.baseLength) : 0
         property bool expanded: false
         property string query: ""
 
@@ -151,8 +153,8 @@ Window {
         readonly property real cardHeight: launcher ? launcher.cardHeight : 0
 
         // Flush with the dock: its leading edge lines up with the glass's leading edge (where the
-        // grid button is), and it stands off the glass by the same gap the glass keeps from the
-        // screen edge. Kept on screen. The dock's window sits against the screen's far edge along
+        // grid button is), on a bottom dock it's as long as the glass too (host.fitWidth), and it
+        // stands off the glass by the same gap the glass keeps from the screen edge. Kept on screen. The dock's window sits against the screen's far edge along
         // the dock (see Main.qml), so its coordinates are offset here.
         readonly property real from: win.dock ? 2 * win.dock.gap + win.dock.thickness : 0
         readonly property real start: win.dock

@@ -24,11 +24,17 @@ Item {
 
     readonly property var tk: T.launcher
     readonly property bool compact: applet.compact
-    readonly property int columns: compact ? tk.compactColumns : tk.columns
+    // A width to fill exactly (the dock's grid passes the dock's length, so the card lines up
+    // with it at both ends): as many tile columns as fit, stretched to fill, never fewer than the
+    // compact card's. 0: the usual width.
+    readonly property int fitWidth: applet.fitWidth ?? 0
+    readonly property int fitInner: fitWidth - 2 * tk.padding
+    readonly property int columns: fitWidth > 0 ? Math.max(tk.compactColumns, Math.floor(fitInner / tk.tileWidth))
+                                   : compact ? tk.compactColumns : tk.columns
     readonly property int pinnedRows: compact ? tk.compactPinnedRows : tk.pinnedRows
     readonly property int recentColumns: compact ? 1 : 2
     readonly property int recentRows: compact ? tk.compactRecentRows : tk.recentRows
-    readonly property int innerWidth: columns * tk.tileWidth
+    readonly property int innerWidth: Math.max(columns * tk.tileWidth, fitWidth > 0 ? fitInner : 0)
     readonly property int bodyHeight: tk.headerHeight + pinnedRows * tk.tileHeight + tk.sectionGap
                                       + tk.headerHeight + recentRows * tk.rowHeight
 
