@@ -22,8 +22,13 @@ leaves every rare option on KDE's pages, one click away. Notes:
   page, so there's one place that shows the machine.
 - Links from Plasma widgets use a `cove-settings:` URL scheme so they launch through KIO with an
   activation token; a plain command from plasmashell couldn't bring an open window forward.
-- Keyboard, Users and Date & Time still open KDE's pages; they're the next candidates for
-  native pages.
+- Keyboard, Users and Date & Time followed as native pages. Layouts are written to `kxkbrc`
+  with change notices (KWin 6.8 watches the file; the older `reloadConfig` D-Bus signal is
+  still sent). The layout list leaves out variants named after other companies' products
+  (they stay on KDE's page). A new password is hashed with libxcrypt and set through
+  AccountsService, as KDE's page does, so polkit asks an administrator (for most people, their
+  own password) to confirm. The top bar clock's options go through the shell's scripting API,
+  because Plasma holds widget settings in memory and would overwrite a file edit.
 
 ## Our own desktop right-click menu, so wallpapers have one home (M3+)
 The user liked Appearance but found the desktop's right-click "Desktop and Wallpaper" opening

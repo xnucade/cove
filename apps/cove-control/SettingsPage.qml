@@ -41,6 +41,9 @@ QQC2.ScrollView {
     }
 
     contentWidth: availableWidth
+    // The window sizes the page; a fixed size hint here keeps the scroll bar coming and going
+    // from feeding back into the page's width.
+    implicitWidth: Kirigami.Units.gridUnit * 30
     QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
 
     Item {

@@ -217,7 +217,8 @@ image on their own.
 `cove-control` ("Settings") is Cove's one settings window, in Appearance's style: a sidebar of
 coloured icon tiles (grouped Device / Personal / System, with a search field) and pages built
 from the same parts — a large light heading with the page's tile, rounded cards
-(`radius.card`), label-left / control-right rows, and an accent "More … settings ›" link at
+(`radius.card`), label-left / control-right rows, searchable pickers in a small card over the
+page (layouts, time zones), and an accent "More … settings ›" link at
 the end of each page to KDE's detailed page for rare options (opened on its own with
 kcmshell6). Pages:
 
@@ -231,6 +232,9 @@ kcmshell6). Pages:
 - **Mouse & Trackpad**: pointer speed, natural scrolling, tap to click, ignore while typing,
   primary button; set through KWin's input-device D-Bus, which applies and saves them
   (`kcminputrc`). Rows only show when the hardware supports them.
+- **Keyboard**: input sources (add from a searchable list of xkeyboard-config's layouts,
+  reorder, remove; `kxkbrc`, which KWin applies at once), key repeat with delay and speed and a
+  field to try it, Num Lock at sign-in, and a link to keyboard shortcuts.
 - **Power & Battery**: charge and the power mode (power-profiles-daemon).
 - **Appearance**: Light / Dark / Automatic, accent colour (nine tokenised accents that all pass
   4.5:1 with white text, or "Match wallpaper"), wallpaper, dock size / position / auto-hide /
@@ -239,11 +243,16 @@ kcmshell6). Pages:
   (the dock follows `covedockrc` as it's written), KWin and Plasma shell D-Bus; "Restore Cove
   Defaults" puts the token values back.
 - **Notifications**: Do Not Disturb, critical alerts while it's on, sounds.
+- **Users**: your name, picture (Plasma's stock pictures or your own, cropped square) and
+  password through AccountsService; changing the password asks an administrator to confirm
+  through polkit and then offers to change the wallet's password too. Other people are listed;
+  adding and managing accounts opens KDE's page.
+- **Date & Time**: a large clock, the time zone (a searchable list of places with their
+  country and offset), network time or setting the date and time by hand (systemd-timedated,
+  confirmed through polkit), and the top bar clock's 24-hour time and date.
 - **About**: model, name, processor, memory, graphics, storage, version, kernel.
 - **All Settings**: every KDE page System Settings would list (minus kiosk-hidden ones),
   searchable; the sidebar search offers it for anything without a Cove page.
-- Keyboard, Users and Date & Time are sidebar entries that open KDE's page directly (marked
-  with a small window icon) until they get pages of their own.
 
 One place per setting, one app per job. "Appearance" and "About This Computer" are entries
 that open Settings at that page (`cove-control --page appearance|about`). KDE's System

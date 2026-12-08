@@ -10,7 +10,10 @@
 //   cove-control cove-settings:sound   the same as a link (cove-settings:appearance?section=wallpaper);
 //                                      Plasma widgets open these with Qt.openUrlExternally, which
 //                                      launches through KIO and so may bring the window forward
+#include "account.h"
 #include "backend.h"
+#include "clock.h"
+#include "keyboard.h"
 #include "system.h"
 
 #include <KDBusService>
@@ -96,9 +99,15 @@ int main(int argc, char *argv[])
 
     Backend appearance;
     System system;
+    Keyboard keyboard;
+    Account account;
+    Clock clock;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(u"appearance"_s, &appearance);
     engine.rootContext()->setContextProperty(u"system"_s, &system);
+    engine.rootContext()->setContextProperty(u"keyboard"_s, &keyboard);
+    engine.rootContext()->setContextProperty(u"account"_s, &account);
+    engine.rootContext()->setContextProperty(u"clock"_s, &clock);
     engine.rootContext()->setContextProperty(u"startPage"_s, start.page);
     engine.rootContext()->setContextProperty(u"startSection"_s, start.section);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,

@@ -1,6 +1,6 @@
 # Maintainer: Cove <https://github.com/xnucade/cove>
 # Cove Settings: everyday settings (Wi-Fi, Bluetooth, sound, displays, mouse and trackpad,
-# power, appearance, notifications, about) in one window, with KDE's detailed pages one click
+# keyboard, power, appearance, notifications, users, date and time, about) in one window, with KDE's detailed pages one click
 # away. Also the desktop's right-click menu. Source lives in apps/cove-control; colours and
 # defaults come from the CoveTokens.js that design/generate.py writes.
 source "${COVE_CONF:-${startdir}/../../cove.conf}"
@@ -18,6 +18,7 @@ license=('MIT')
 depends=('qt6-base' 'qt6-declarative' 'kconfig' 'kdbusaddons' 'kwindowsystem' 'kio' 'kservice' 'libplasma'
          'kirigami' 'qqc2-desktop-style' 'plasma-workspace' 'kwin'
          'plasma-nm' 'plasma-pa' 'bluez-qt' 'powerdevil'
+         'accountsservice' 'libxcrypt' 'xkeyboard-config' 'tzdata'
          'cove-settings')
 optdepends=('kinfocenter: full system details from About'
             'bluedevil: adding Bluetooth devices')
