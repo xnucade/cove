@@ -28,7 +28,7 @@ const QStringList defaultApps = {
     u"org.kde.konsole.desktop"_s,
     u"org.kde.elisa.desktop"_s,
     u"org.cove.appearance.desktop"_s,
-    u"systemsettings.desktop"_s,
+    u"org.cove.settings.desktop"_s,
 };
 
 QRegion roundedRect(const QRect &r, int radius)

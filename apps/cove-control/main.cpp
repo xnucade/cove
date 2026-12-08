@@ -1,0 +1,131 @@
+// Cove Settings: the computer's settings in Cove's own pages (Wi-Fi, Bluetooth, sound, displays,
+// mice and trackpads, notifications, power, appearance, about), with KDE's detailed pages one
+// click away for everything else.
+//
+// One window only: opening it again (from the dock, the launcher, the "Appearance" entry or the
+// desktop's "Change Wallpaper…") brings the open window forward at the page asked for.
+//   cove-control [--page wifi|bluetooth|sound|displays|pointer|notifications|power|appearance|about|all]
+//                [--section wallpaper]
+//   cove-control --wallpaper           same as --page appearance --section wallpaper
+//   cove-control cove-settings:sound   the same as a link (cove-settings:appearance?section=wallpaper);
+//                                      Plasma widgets open these with Qt.openUrlExternally, which
+//                                      launches through KIO and so may bring the window forward
+#include "backend.h"
+#include "system.h"
+
+#include <KDBusService>
+#include <KWindowSystem>
+
+#include <QApplication>
+#include <QCommandLineParser>
+#include <QIcon>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QUrl>
+#include <QUrlQuery>
+
+using namespace Qt::StringLiterals;
+
+namespace
+{
+struct Request {
+    QString page;
+    QString section;
+};
+
+void addOptions(QCommandLineParser &parser)
+{
+    parser.addOption(QCommandLineOption(u"page"_s, u"Open at this page."_s, u"name"_s));
+    parser.addOption(QCommandLineOption(u"section"_s, u"Scroll to this section of the page."_s, u"name"_s));
+    parser.addOption(QCommandLineOption(u"wallpaper"_s, u"Open at the wallpapers."_s));
+    parser.addPositionalArgument(u"url"_s, u"A cove-settings: link to open."_s, u"[url]"_s);
+}
+
+Request request(const QCommandLineParser &parser)
+{
+    if (parser.isSet(u"wallpaper"_s))
+        return {u"appearance"_s, u"wallpaper"_s};
+    for (const QString &arg : parser.positionalArguments()) {
+        const QUrl url(arg);
+        if (url.scheme() == "cove-settings"_L1) {
+            const QString page = url.path().section(u'/', 0, 0, QString::SectionSkipEmpty);
+            return {page.isEmpty() ? url.host() : page, QUrlQuery(url).queryItemValue(u"section"_s)};
+        }
+    }
+    return {parser.value(u"page"_s), parser.value(u"section"_s)};
+}
+
+Request request(const QStringList &arguments)
+{
+    QCommandLineParser parser;
+    addOptions(parser);
+    parser.parse(arguments);
+    return request(parser);
+}
+}
+
+int main(int argc, char *argv[])
+{
+    // The desktop Qt Quick style draws through QStyle, so this is a QApplication.
+    QApplication app(argc, argv);
+    QApplication::setApplicationName(u"cove-control"_s);
+    QApplication::setOrganizationDomain(u"cove.org"_s);
+    QApplication::setApplicationDisplayName(u"Settings"_s);
+    QApplication::setApplicationVersion(QStringLiteral(COVE_CONTROL_VERSION));
+    QApplication::setDesktopFileName(u"org.cove.settings"_s);
+    // If the chosen icon theme is missing (or lacks an icon), use Breeze rather than blank
+    // icons, as Plasma itself does.
+    QIcon::setFallbackThemeName(u"breeze"_s);
+    QApplication::setWindowIcon(QIcon::fromTheme(u"preferences-system"_s));
+
+    QCommandLineParser parser;
+    parser.setApplicationDescription(u"Cove Settings."_s);
+    parser.addHelpOption();
+    parser.addVersionOption();
+    addOptions(parser);
+    parser.process(app);
+    const Request start = request(parser);
+
+    // A second start hands its arguments to the running window and exits here.
+    KDBusService service(KDBusService::Unique);
+
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
+        QQuickStyle::setStyle(u"org.kde.desktop"_s);
+
+    Backend appearance;
+    System system;
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(u"appearance"_s, &appearance);
+    engine.rootContext()->setContextProperty(u"system"_s, &system);
+    engine.rootContext()->setContextProperty(u"startPage"_s, start.page);
+    engine.rootContext()->setContextProperty(u"startSection"_s, start.section);
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+                     [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    engine.loadFromModule("org.cove.control", "Main");
+
+    QObject::connect(&service, &KDBusService::activateRequested, &app,
+                     [&engine](const QStringList &arguments, const QString &) {
+        if (engine.rootObjects().isEmpty())
+            return;
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+        if (!window)
+            return;
+        // Opened again with a page: go there (glide to the section if the window was in view).
+        // Without one, the window stays where it was.
+        if (const Request r = request(arguments); !r.page.isEmpty()) {
+            const bool wasVisible = window->isVisible() && window->visibility() != QWindow::Minimized;
+            QMetaObject::invokeMethod(window, "showPage", Q_ARG(QVariant, r.page), Q_ARG(QVariant, r.section),
+                                      Q_ARG(QVariant, !wasVisible));
+        }
+        window->show();
+        if (window->visibility() == QWindow::Minimized)
+            window->showNormal();
+        // KDBusService has put the caller's activation token in the environment.
+        KWindowSystem::updateStartupId(window);
+        KWindowSystem::activateWindow(window);
+    });
+
+    return app.exec();
+}

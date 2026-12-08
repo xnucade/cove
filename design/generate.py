@@ -27,7 +27,6 @@ Output layout:
     sounds/cove/                    freedesktop sound theme
     lookandfeel/org.cove.desktop[.dark]/   Global Themes: defaults, desktop layout, splash
     sddm/cove/                      login screen (Qt 6)
-    about/About.qml                 "About This Computer"
 
 Needs Python 3.10+ and Pillow (wallpapers, PNG assets).
 """
@@ -458,8 +457,8 @@ def gen_plasma(t: dict, out: Path) -> None:
         ("WM", {"activeFont": qt_font(f["title"])}),
         ("Icons", {"Theme": t["theme"]["icons"]["light"]}),
         ("Sounds", {"Theme": "cove", "Enable": "true"}),
-        # One place per setting: wallpapers are chosen in Cove Appearance, so System Settings'
-        # Wallpaper page is hidden (the desktop's right-click menu opens Appearance too).
+        # One place per setting: wallpapers are chosen in Settings → Appearance, so System
+        # Settings' Wallpaper page is hidden (the desktop's right-click menu opens Appearance too).
         ("KDE Control Module Restrictions", {"kcm_wallpaper": "false"}),
     ]
     # [WM] appears twice (colours + font); merge.
@@ -2200,10 +2199,6 @@ def gen_settings(t: dict, out: Path) -> None:
         write(out / "settings" / src.name, fill(t, src.read_text(), extra, f"settings/{src.name}"))
 
 
-def gen_about(t: dict, out: Path) -> None:
-    write(out / "about" / "About.qml", fill(t, (TEMPLATES / "about" / "About.qml").read_text(), {}, "about"))
-
-
 # --------------------------------------------------------------------------- --render
 def render_text(t: dict, text: str, where: str) -> str:
     """Replace @dotted.token.path@ with the token's value (e.g. @color.light.accent@)."""
@@ -2274,7 +2269,6 @@ def main() -> int:
     gen_grub(t, out, skip)
     gen_lookandfeel(t, out, version, skip)
     gen_sddm(t, out, version)
-    gen_about(t, out)
     gen_settings(t, out)
     if "sounds" not in skip:
         gen_sounds(t, out)

@@ -1,24 +1,31 @@
 // Cove's desktop right-click menu (a Plasma containment-actions plugin, org.cove.desktopmenu).
 //
 // It stands in for Plasma's standard menu on the desktop so there is one place for the look of
-// the desktop: "Change Wallpaper…" opens Cove Appearance at its wallpaper section instead of
-// Plasma's "Desktop and Wallpaper" dialog. The rest is what Plasma's menu shows by default: the
-// desktop's own items (new folder, paste, arrange, icon size…), display settings and edit mode.
+// the desktop: "Change Wallpaper…" opens Cove Settings at Appearance's wallpaper section instead
+// of Plasma's "Desktop and Wallpaper" dialog, and "Display Settings…" opens its Displays page. The
+// rest is what Plasma's menu shows by default: the desktop's own items (new folder, paste,
+// arrange, icon size…) and edit mode.
 // Switched on for new users by /etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc.
 
 #include <QAction>
 #include <QIcon>
 #include <QKeySequence>
 
-#include <KIO/ApplicationLauncherJob>
 #include <KIO/CommandLauncherJob>
 #include <KPluginFactory>
-#include <KService>
 
 #include <Plasma/Containment>
 #include <Plasma/ContainmentActions>
 
 using namespace Qt::StringLiterals;
+
+// Opens Cove Settings (cove-control) at a page; a running Settings window switches to it.
+static void openSettings(const QStringList &args)
+{
+    auto *job = new KIO::CommandLauncherJob(u"cove-control"_s, args);
+    job->setDesktopName(u"org.cove.settings"_s);
+    job->start();
+}
 
 class DesktopMenu : public Plasma::ContainmentActions
 {
@@ -30,16 +37,12 @@ public:
     {
         m_wallpaper = new QAction(QIcon::fromTheme(u"preferences-desktop-wallpaper"_s), u"Change Wallpaper…"_s, this);
         connect(m_wallpaper, &QAction::triggered, this, [] {
-            auto *job = new KIO::CommandLauncherJob(u"cove-appearance"_s, {u"--wallpaper"_s});
-            job->setDesktopName(u"org.cove.appearance"_s);
-            job->start();
+            openSettings({u"--page"_s, u"appearance"_s, u"--section"_s, u"wallpaper"_s});
         });
 
         m_displays = new QAction(QIcon::fromTheme(u"preferences-desktop-display"_s), u"Display Settings…"_s, this);
         connect(m_displays, &QAction::triggered, this, [] {
-            if (const KService::Ptr service = KService::serviceByDesktopName(u"kcm_kscreen"_s)) {
-                (new KIO::ApplicationLauncherJob(service))->start();
-            }
+            openSettings({u"--page"_s, u"displays"_s});
         });
 
         m_sep1 = new QAction(this);
@@ -72,10 +75,7 @@ public:
         }
 
         QList<QAction *> actions = c->contextualActions();
-        actions << m_sep1 << m_wallpaper;
-        if (KService::serviceByDesktopName(u"kcm_kscreen"_s)) {
-            actions << m_displays;
-        }
+        actions << m_sep1 << m_wallpaper << m_displays;
         if (QAction *editMode = c->internalAction(u"desktop edit mode"_s)) {
             actions << m_sep2 << editMode;
         }

@@ -697,9 +697,11 @@ Item {
                         text: i18n("Settings")
                         iconName: "configure-symbolic"
                         onClicked: {
-                            KCM.KCMLauncher.openSystemSettings("");
+                            // Cove Settings, opened as a link so it comes forward if already open.
+                            Qt.openUrlExternally("cove-settings:");
                             launcher.applet.expanded = false;
                         }
+
                     }
                     RoundButton {
                         id: powerButton

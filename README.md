@@ -21,13 +21,13 @@ packages/                 PKGBUILDs for everything Cove owns -> local pacman rep
   cove-themes/            colours, window style, Global Themes, login, boot splash, boot menu
   cove-wallpapers/        five 5K wallpapers, light + dark
   cove-photo-wallpapers/  ten 5K photos from Wikimedia Commons (pinned, credited)
-  cove-settings/          /etc/xdg defaults, effects guard, zram, About This Computer, snapshot restore
-  cove-appearance/        builds apps/cove-appearance
+  cove-settings/          /etc/xdg defaults, effects guard, zram, snapshot restore
+  cove-control/           builds apps/cove-control: Settings (Appearance and everyday pages)
   cove-installer/         Calamares config + QML pages, live welcome (live only)
   cove-hello/             builds apps/cove-hello: first-login intro, look picker, tips
   calamares/ ckbcomp/     vendored from the AUR (BUILD_ORDER builds them first)
   kwin-effect*/ bibata-*  vendored AUR add-ons: blur, corners, geometry animation, cursors
-apps/cove-appearance/     Appearance app (Qt 6 / Kirigami)
+apps/cove-control/        Settings app with Appearance, plus the desktop's right-click menu (Qt 6 / Kirigami)
 apps/cove-hello/          first-login welcome + the shared intro (aurora, mark, greetings)
 design/tokens.json        every colour, font, size, timing (single source of truth)
 design/generate.py        tokens -> every themed asset (see docs/DESIGN.md)

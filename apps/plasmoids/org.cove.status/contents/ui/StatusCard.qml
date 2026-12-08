@@ -42,10 +42,24 @@ Item {
         }
     }
 
+    // Cove Settings has its own pages for these; anything else opens KDE's page.
+    readonly property var settingsPages: ({
+        "": "",
+        "kcm_bluetooth": "bluetooth",
+        "kcm_networkmanagement": "wifi",
+        "kcm_pulseaudio": "sound"
+    })
     function openSettings(module) {
-        KCM.KCMLauncher.openSystemSettings(module);
+        if (module in settingsPages) {
+            // Opened as a link so Plasma launches it through KIO, which lets the window come
+            // forward when Settings is already open.
+            Qt.openUrlExternally("cove-settings:" + settingsPages[module]);
+        } else {
+            KCM.KCMLauncher.openSystemSettings(module);
+        }
         applet.expanded = false;
     }
+
 
     // The network list is only built while its page is open (it scans and polls).
     property PlasmaNM.NetworkModel networkModel: null

@@ -16,8 +16,8 @@ redistribution. Update this file whenever an asset is added.
 | Wallpapers Tide, Shoal, Lagoon, Dune, Aurora (procedural, 5120×2880) | `cove-wallpapers` (generated) | CC BY-SA 4.0 (original) |
 | Sound theme (procedural tones) | `cove-themes` (generated) | CC BY-SA 4.0 (original) |
 | Installer configuration, branding, scripts, live welcome | `installer/` | MIT (code), CC BY-SA 4.0 (artwork) |
-| System defaults, About This Computer, snapshot restore, effects guard, terminal theme sync | `packages/cove-settings/` | MIT |
-| Appearance app | `apps/cove-appearance/` | MIT |
+| System defaults, snapshot restore, effects guard, terminal theme sync | `packages/cove-settings/` | MIT |
+| Settings app (with Appearance) and desktop menu | `apps/cove-control/` | MIT |
 | Panel widgets: Now Playing capsule, dock divider, dock apps, app launcher, status menu | `apps/plasmoids/` (`cove-widgets`) | MIT |
 | Cove application style (patch to Breeze's widget style; built from the KDE release tarball) | `packages/cove-style/` | GPL-2.0-or-later |
 

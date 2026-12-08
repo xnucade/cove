@@ -36,7 +36,7 @@ var pins = [
     "org.kde.discover.desktop",
     "org.kde.kate.desktop",
     "org.cove.appearance.desktop",
-    "systemsettings.desktop"
+    "org.cove.settings.desktop"
 ];
 var launcher = bar.addWidget("org.cove.launcher");
 launcher.currentConfigGroup = ["General"];

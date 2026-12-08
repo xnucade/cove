@@ -2,12 +2,35 @@
 
 Short records of choices that aren't obvious from the code. Newest first.
 
+## Cove Settings: our own settings window, with KDE's pages behind it (M3+)
+The user found System Settings plain next to Appearance (generic sidebar icons, cramped pages)
+and wanted one app per job. Restyling System Settings isn't possible from outside (its pages
+are each KCM's own QML), so Cove Settings (`apps/cove-control`, replacing cove-appearance)
+grows the Appearance app into a sidebar app with native pages for the everyday settings and
+leaves every rare option on KDE's pages, one click away. Notes:
+- The pages reuse the Plasma QML modules the status menu already uses (network, volume,
+  Bluetooth, notifications, brightness, battery, power profiles), so nothing new is needed
+  beyond packages Plasma already pulls in (plasma-nm, plasma-pa, bluez-qt, powerdevil).
+- Mouse and trackpad settings go through KWin's input-device D-Bus rather than writing
+  `kcminputrc` ourselves: KWin applies them at once and saves them in the same place the KDE
+  page does, so the two agree.
+- KDE's detailed pages open in their own window (`kcmshell6`), not embedded: KCMs are written
+  against System Settings' shell, and embedding them would bring back the look this replaces.
+- System Settings is hidden from the app grid with a menu merge file rather than removed or
+  given `NoDisplay` (its .desktop file belongs to its package); KRunner search still finds it.
+- About This Computer (a bash script and its own QML window in cove-settings) became the About
+  page, so there's one place that shows the machine.
+- Links from Plasma widgets use a `cove-settings:` URL scheme so they launch through KIO with an
+  activation token; a plain command from plasmashell couldn't bring an open window forward.
+- Keyboard, Users and Date & Time still open KDE's pages; they're the next candidates for
+  native pages.
+
 ## Our own desktop right-click menu, so wallpapers have one home (M3+)
 The user liked Appearance but found the desktop's right-click "Desktop and Wallpaper" opening
 Plasma's older wallpaper dialog, a second and plainer way to do the same thing. Plasma's standard
 menu plugin can switch entries off but can't add a command, and the desktop's file menu has no
 hook for empty-space actions, so Cove ships a small containment-actions plugin of its own
-(`org.cove.desktopmenu`, built with cove-appearance; libplasma, KIO and KService from the Arch
+(`org.cove.desktopmenu`, built with cove-control (first cove-appearance); libplasma, KIO and KService from the Arch
 repos). Notes:
 - It's switched on through `[ActionPlugins][0]` in `/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc`.
   Plasma reads that group before its shell defaults, and a file holding only that group still
@@ -286,9 +309,9 @@ Arch-repo package, complete coverage, light and dark variants that switch with t
 Theme, and a blue default folder colour that already matches Cove's accent.
 
 ## Appearance app instead of more System Settings pages (M3+)
-A single Kirigami page in our own code (`apps/cove-appearance`), so the settings people
-actually change are in one place with previews. It writes the same keys System Settings does,
-so the two never disagree.
+A single Kirigami page in our own code (then `apps/cove-appearance`, now a page of Cove
+Settings), so the settings people actually change are in one place with previews. It writes the
+same keys System Settings does, so the two never disagree.
 
 ## Rollback: snapshot boot + "Restore This Snapshot" prompt (M2)
 Btrfs layout `@`, `@home`, `@cache`, `@log`, `@snapshots`. snapper (number cleanup, 12 + 6

@@ -44,7 +44,7 @@ Run `python3 design/generate.py --out build/generated` (≈5 s) to see everythin
 
 `kdeglobals` sets `AutomaticLookAndFeel=true` with `org.cove.desktop` (light) and
 `org.cove.desktop.dark` (dark), so Plasma follows the time of day. Users pick Light, Dark or
-Auto in System Settings → Colors & Themes → Global Theme. Wallpapers switch to their dark
+Automatic in Settings → Appearance. Wallpapers switch to their dark
 image on their own.
 
 ## Desktop
@@ -124,7 +124,7 @@ image on their own.
   picture and name (opens account settings), then round Files, Settings and Power buttons
   (Power opens Lock, Log Out, Switch User, Sleep, Restart, Shut Down). Right-click any item to
   pin or unpin it, plus its own actions. Pins are shared by both launchers and seeded once with
-  browser, Files, Terminal, Discover, Kate, Appearance and System Settings. The Meta key opens
+  browser, Files, Terminal, Discover, Kate, Appearance and Settings. The Meta key opens
   it.
 - **Windows**: one surface. The title bar has the window's own colour, so it runs straight into
   toolbars and page headers with no line between them (the title is centred). Minimise,
@@ -212,23 +212,54 @@ image on their own.
   DX fails to load after a KWin update, `cove-effects-guard` turns the stock blur on for that
   session so the desktop never loses its glass (logged in the journal).
 
-## Appearance app
+## Settings app
 
-`cove-appearance` ("Appearance" in the dock and System Settings' app list) is one page for the
-look of the whole desktop: Light / Dark / Automatic, accent colour (nine tokenised accents that
-all pass 4.5:1 with white text, or "Match wallpaper"), wallpaper, dock size / position /
-auto-hide / magnification, window corner radius and button side, glass strength and liquid
-edges, and motion speed (Off / Quick / Balanced / Relaxed). Every change applies live through
-KConfig (the dock follows `covedockrc` as it's written), KWin and Plasma shell D-Bus; "Restore
-Cove Defaults" puts the token values back. System Settings stays available for everything else.
+`cove-control` ("Settings") is Cove's one settings window, in Appearance's style: a sidebar of
+coloured icon tiles (grouped Device / Personal / System, with a search field) and pages built
+from the same parts — a large light heading with the page's tile, rounded cards
+(`radius.card`), label-left / control-right rows, and an accent "More … settings ›" link at
+the end of each page to KDE's detailed page for rare options (opened on its own with
+kcmshell6). Pages:
 
-One place per setting. The desktop's right-click menu is Cove's own (`org.cove.desktopmenu`, a
-Plasma containment-actions plugin in `apps/cove-appearance/desktopmenu`): the desktop's own items
-(new folder, paste, arrange, icon size), then **Change Wallpaper…**, which opens Appearance
-scrolled to its wallpaper section (`cove-appearance --wallpaper`), Display Settings and Enter Edit
-Mode. Plasma's "Desktop and Wallpaper" dialog is out of the menu and its Ctrl+Shift+D shortcut is
-cleared; System Settings' Wallpaper page is hidden (a kiosk restriction in `/etc/xdg/kdeglobals`).
-Appearance runs as one window: opening it again brings the open one forward.
+- **Wi-Fi & Network**: Wi-Fi and airplane-mode switches, networks in range with an inline
+  password field (Plasma's network module, as in the status menu).
+- **Bluetooth**: on/off and paired devices (connect / disconnect); Add Device… runs Bluedevil's
+  wizard.
+- **Sound**: output and input volume with mute, and the device lists (Plasma's volume module).
+- **Displays**: brightness per display, Night Light on/off and warmth (KWin `[NightColor]`),
+  and a row that opens the arrangement window (resolution, scale, layout).
+- **Mouse & Trackpad**: pointer speed, natural scrolling, tap to click, ignore while typing,
+  primary button; set through KWin's input-device D-Bus, which applies and saves them
+  (`kcminputrc`). Rows only show when the hardware supports them.
+- **Power & Battery**: charge and the power mode (power-profiles-daemon).
+- **Appearance**: Light / Dark / Automatic, accent colour (nine tokenised accents that all pass
+  4.5:1 with white text, or "Match wallpaper"), wallpaper, dock size / position / auto-hide /
+  magnification, window corner radius and button side, glass strength and liquid edges, and
+  motion speed (Off / Quick / Balanced / Relaxed). Every change applies live through KConfig
+  (the dock follows `covedockrc` as it's written), KWin and Plasma shell D-Bus; "Restore Cove
+  Defaults" puts the token values back.
+- **Notifications**: Do Not Disturb, critical alerts while it's on, sounds.
+- **About**: model, name, processor, memory, graphics, storage, version, kernel.
+- **All Settings**: every KDE page System Settings would list (minus kiosk-hidden ones),
+  searchable; the sidebar search offers it for anything without a Cove page.
+- Keyboard, Users and Date & Time are sidebar entries that open KDE's page directly (marked
+  with a small window icon) until they get pages of their own.
+
+One place per setting, one app per job. "Appearance" and "About This Computer" are entries
+that open Settings at that page (`cove-control --page appearance|about`). KDE's System
+Settings stays installed for its pages but is left out of the app grid and menus
+(`/etc/xdg/menus/applications-merged/cove-settings.menu`); typing its name still finds it. The
+status menu's and launcher's settings buttons open `cove-settings:<page>` links, which Plasma
+launches through KIO so an open Settings window comes forward. Settings runs as one window:
+opening it again switches the open one to the page asked for.
+
+The desktop's right-click menu is Cove's own (`org.cove.desktopmenu`, a Plasma
+containment-actions plugin in `apps/cove-control/desktopmenu`): the desktop's own items (new
+folder, paste, arrange, icon size), then **Change Wallpaper…**, which opens Settings at
+Appearance scrolled to its wallpaper section, **Display Settings…** (the Displays page) and
+Enter Edit Mode. Plasma's "Desktop and Wallpaper" dialog is out of the menu and its
+Ctrl+Shift+D shortcut is cleared; System Settings' Wallpaper page is hidden (a kiosk
+restriction in `/etc/xdg/kdeglobals`).
 
 ## Boot and login
 
