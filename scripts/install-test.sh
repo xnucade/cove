@@ -49,8 +49,12 @@ label: gpt
 start=2048, size=1048576, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, name="EFI"
 start=1050624, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name="cove"
 EOF
-    loop_esp=$(losetup -f --show --offset $((2048 * 512)) --sizelimit $((1048576 * 512)) "$DISK")
-    loop_root=$(losetup -f --show --offset $((1050624 * 512)) "$DISK")
+    # Each loop device spans exactly its partition (read back from the table): a filesystem
+    # that runs past its partition's end (over the backup GPT) will not mount at boot.
+    part_loop() { local start sectors; read -r start sectors < <(partx -g -o START,SECTORS -n "$1" "$DISK")
+                  losetup -f --show --offset $((start * 512)) --sizelimit $((sectors * 512)) "$DISK"; }
+    loop_esp=$(part_loop 1)
+    loop_root=$(part_loop 2)
     mkfs.fat -F 32 -n EFI "$loop_esp" >/dev/null
     mkfs.btrfs -q -f -L cove "$loop_root"
 
@@ -115,7 +119,7 @@ EOF
     done < <(sed -n '/^defaults:/,/^[a-z]/{/^  [A-Z_]*:/s/^  //p}' "$ROOT/installer/modules/grubcfg.conf")
     params=$(sed -n 's/^kernel_params: *\[\(.*\)\]/\1/p' "$ROOT/installer/modules/grubcfg.conf" | tr -d '",')
     sed -i '/^#\?GRUB_CMDLINE_LINUX_DEFAULT=/d; /^#\?GRUB_DISABLE_OS_PROBER=/d' "$g"
-    echo "GRUB_CMDLINE_LINUX_DEFAULT=\"$params console=tty0 console=ttyS0,115200\"" >> "$g"
+    echo "GRUB_CMDLINE_LINUX_DEFAULT=\"$params console=tty0 console=ttyS0,115200 loglevel=6\"" >> "$g"   # loglevel: kernel errors reach the serial log
     echo 'GRUB_DISABLE_OS_PROBER="true"' >> "$g"
     # GRUB on the serial port too, so a GRUB error ends the test instead of timing it out.
     sed -i '/^GRUB_TERMINAL/d' "$g"
@@ -136,6 +140,8 @@ EOF
     done
     in_target sh -c "$links"
     in_target grub-mkconfig -o /boot/grub/grub.cfg 2>&1 | tail -3
+    grep -m1 -E '^\s*linux\s' "$T/boot/grub/grub.cfg" | sed 's/^\s*/    grub.cfg: /' || true
+    sed 's/^/    fstab: /' "$T/etc/fstab"
 
     log "test-only: report unit on ttyS1"
     cat > "$T/usr/local/bin/cove-install-report" <<'EOF'
