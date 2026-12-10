@@ -123,7 +123,10 @@ EOF
         'GRUB_SERIAL_COMMAND="serial --unit=0 --speed=115200"' >> "$g"
 
     log "bootloader: grub-install (removable path) + grub-mkconfig"
-    in_target grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=cove --removable --no-nvram
+    # The test's loop devices are bare partitions, so grub-install sees no partition table and
+    # would leave part_gpt out of the core image (a real install on /dev/sdX2 gets it on its own).
+    in_target grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=cove --removable --no-nvram \
+        --modules="part_gpt btrfs"
     # No udev in a container, and arch-chroot mounts devtmpfs on the target's /dev: make the
     # /dev/disk/by-uuid links grub-btrfs mounts by (a real install has them) from inside the
     # chroot. devtmpfs is one instance, so they last until removed after the snapshot step.
