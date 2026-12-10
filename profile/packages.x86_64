@@ -31,6 +31,7 @@ ntfs-3g
 cryptsetup
 # ---- Networking, Bluetooth, audio, printing -----------------------------
 networkmanager
+openssh
 bluez
 bluez-utils
 pipewire
@@ -94,6 +95,7 @@ zram-generator
 firewalld
 plasma-firewall
 power-profiles-daemon
+gamemode
 pciutils
 # ---- Look (M3) -----------------------------------------------------------
 aurorae

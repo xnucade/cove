@@ -53,6 +53,11 @@ jobs:
       - name: Smoke test (headless boot to Plasma)
         run: scripts/smoke-test.sh
 
+      - name: Install test (install to a disk image, boot it to the login screen)
+        run: |
+          rm -rf build/work   # mkarchiso's work tree: room for the disk image
+          make install-test ENGINE=docker
+
       - name: Publish package updates (after a passing smoke test)
         if: github.head_ref == 'arch' || github.ref == 'refs/heads/main'
         env:
@@ -68,6 +73,18 @@ jobs:
             build/smoke/serial.log
             build/smoke/report.log
             build/smoke/screen.ppm
+          if-no-files-found: ignore
+
+      - name: Upload install-test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-test
+          path: |
+            build/install/disk-build.log
+            build/install/serial.log
+            build/install/report.log
+            build/install/screen.ppm
           if-no-files-found: ignore
 
       - name: Upload ISO

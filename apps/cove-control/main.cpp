@@ -14,6 +14,8 @@
 #include "backend.h"
 #include "clock.h"
 #include "keyboard.h"
+#include "maintenance.h"
+#include "shortcuts.h"
 #include "system.h"
 
 #include <KDBusService>
@@ -43,6 +45,7 @@ void addOptions(QCommandLineParser &parser)
     parser.addOption(QCommandLineOption(u"page"_s, u"Open at this page."_s, u"name"_s));
     parser.addOption(QCommandLineOption(u"section"_s, u"Scroll to this section of the page."_s, u"name"_s));
     parser.addOption(QCommandLineOption(u"wallpaper"_s, u"Open at the wallpapers."_s));
+    parser.addOption(QCommandLineOption(u"shortcuts"_s, u"Show the keyboard shortcut overlay."_s));
     parser.addPositionalArgument(u"url"_s, u"A cove-settings: link to open."_s, u"[url]"_s);
 }
 
@@ -67,6 +70,25 @@ Request request(const QStringList &arguments)
     parser.parse(arguments);
     return request(parser);
 }
+
+// The keyboard shortcut overlay: its own instance (org.cove.cove-shortcuts on the bus), so
+// asking for it again while it's open (Meta+/ twice) closes it.
+int runShortcuts(QApplication &app)
+{
+    QApplication::setApplicationName(u"cove-shortcuts"_s);
+    QApplication::setDesktopFileName(u"org.cove.shortcuts"_s);
+    KDBusService service(KDBusService::Unique);
+    QObject::connect(&service, &KDBusService::activateRequested, &app, &QCoreApplication::quit);
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
+        QQuickStyle::setStyle(u"org.kde.desktop"_s);
+    Shortcuts shortcuts;
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(u"shortcuts"_s, &shortcuts);
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+                     [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    engine.loadFromModule("org.cove.control", "Shortcuts");
+    return app.exec();
+}
 }
 
 int main(int argc, char *argv[])
@@ -90,6 +112,8 @@ int main(int argc, char *argv[])
     addOptions(parser);
     parser.process(app);
     const Request start = request(parser);
+    if (parser.isSet(u"shortcuts"_s))
+        return runShortcuts(app);
 
     // A second start hands its arguments to the running window and exits here.
     KDBusService service(KDBusService::Unique);
@@ -102,12 +126,14 @@ int main(int argc, char *argv[])
     Keyboard keyboard;
     Account account;
     Clock clock;
+    Maintenance maintenance;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(u"appearance"_s, &appearance);
     engine.rootContext()->setContextProperty(u"system"_s, &system);
     engine.rootContext()->setContextProperty(u"keyboard"_s, &keyboard);
     engine.rootContext()->setContextProperty(u"account"_s, &account);
     engine.rootContext()->setContextProperty(u"clock"_s, &clock);
+    engine.rootContext()->setContextProperty(u"maintenance"_s, &maintenance);
     engine.rootContext()->setContextProperty(u"startPage"_s, start.page);
     engine.rootContext()->setContextProperty(u"startSection"_s, start.section);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,

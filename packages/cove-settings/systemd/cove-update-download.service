@@ -1,0 +1,13 @@
+[Unit]
+Description=Download Cove updates in the background
+Wants=network-online.target
+After=network-online.target
+# Not on battery, and never alongside a running pacman.
+ConditionACPower=true
+ConditionPathExists=!/var/lib/pacman/db.lck
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/cove/cove-update-download
+Nice=19
+IOSchedulingClass=idle

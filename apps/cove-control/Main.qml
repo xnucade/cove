@@ -19,7 +19,7 @@ Kirigami.ApplicationWindow {
     // id: native page (a file here) or kcm: KDE's page, opened in its own window.
     readonly property var entries: [
         { group: "", id: "wifi", name: qsTr("Wi-Fi & Network"), icon: "network-wireless-symbolic", tint: "Blue", file: "NetworkPage.qml",
-          keywords: "wifi wireless internet ethernet network airplane vpn hotspot" },
+          keywords: "remote login ssh wifi wireless internet ethernet network airplane vpn hotspot" },
         { group: "", id: "bluetooth", name: qsTr("Bluetooth"), icon: "network-bluetooth-symbolic", tint: "Blue", file: "BluetoothPage.qml",
           keywords: "bluetooth headphones pair devices" },
         { group: qsTr("Device"), id: "sound", name: qsTr("Sound"), icon: "audio-volume-high-symbolic", tint: "Pink", file: "SoundPage.qml",
@@ -40,6 +40,8 @@ Kirigami.ApplicationWindow {
           keywords: "users accounts people password login sign in avatar picture name" },
         { group: qsTr("System"), id: "datetime", name: qsTr("Date & Time"), icon: "clock-symbolic", tint: "Teal", file: "DateTimePage.qml",
           keywords: "date time clock timezone time zone 24-hour network ntp" },
+        { group: qsTr("System"), id: "updates", name: qsTr("Updates & Recovery"), icon: "system-software-update-symbolic", tint: "Blue", file: "UpdatesPage.qml",
+          keywords: "updates upgrade software download restore snapshot rollback undo recovery version" },
         { group: qsTr("System"), id: "about", name: qsTr("About"), icon: "help-about-symbolic", tint: "Graphite", file: "AboutPage.qml",
           keywords: "about system computer version memory processor graphics storage" },
         { group: qsTr("System"), id: "all", name: qsTr("All Settings"), icon: "view-grid-symbolic", tint: "Graphite", file: "AllSettingsPage.qml",

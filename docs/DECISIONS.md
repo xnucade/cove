@@ -44,6 +44,33 @@ hosting a repo on their own domain. How it works:
 - The Arch Linux Archive asks not to be used as a mirror for heavy traffic. Fine at Cove's
   size; if that changes, point `cove-mirrorlist` at a mirror Cove syncs to its snapshot.
 
+## Reliability and modern defaults (M3+)
+After comparing with what current distros ship (Fedora Atomic, Bazzite, CachyOS, Pop!_OS 24,
+elementary 8), the user picked these:
+- **Install test in CI**: `scripts/install-test.sh` installs the ISO onto a disk image in the
+  builder container and boots it with QEMU. Calamares can't run unattended, so the script
+  follows its module order and configs and runs the same target scripts from the ISO; it
+  would have caught the GRUB "premature end of file" bug. Packages publish only after it
+  passes.
+- **Background downloads, never background installs**: `cove-update-download` syncs a private
+  copy of the databases (`/var/lib/cove/updates/db`, sharing pacman's `local`) and downloads
+  with `-Suw`, so the system's own databases never move ahead of what is installed (no partial
+  upgrades). Installing stays in Discover. On by default for new installs; a switch in Settings.
+- **Updates & Recovery in Settings**: snapshots and restore without restarting into the boot
+  menu. Reading needs no password (snapper `ALLOW_GROUPS=wheel`, systemctl, the download's
+  list); changes go through pkexec to small root helpers behind their own polkit actions
+  (`org.cove.rollback`, `org.cove.system`). `--disable-used-space`: snapper's size calculation
+  stalled a VM for minutes.
+- **SSH shipped but off**: openssh is installed so Remote Login is a switch, not a package
+  install; the switch enables `sshd` and adds the firewall's ssh service.
+- **I/O schedulers** (`60-cove-ioschedulers.rules`): Kyber for NVMe, mq-deadline for other
+  SSDs and SD cards, BFQ for spinning disks; virtual disks are left alone. **GameMode**
+  installed so games that ask for it get it. `vm.max_map_count` is already Arch's default.
+- **No `-debug` packages** (`OPTIONS+=(!debug)` in the builder): they doubled the repo and
+  nobody installed them.
+- **Keyboard shortcut overlay** (Meta+/), as GNOME and elementary have.
+- Not yet: plasma-login-manager (too new to replace SDDM), Secure Boot.
+
 ## Our own app and folder icons over Papirus (M3+)
 Papirus, Tela Circle and Colloid were compared on the live machine: under Cove's layer the dock
 looked almost the same with each, and only Files changed. The user chose to draw our own rather

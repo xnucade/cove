@@ -1,0 +1,17 @@
+#!/bin/bash
+# Root, from cove-update-download.timer. Downloads pending updates into pacman's cache so
+# installing them later (Discover, or pacman -Syu) is quick, and writes the list for Settings.
+# Works on a private copy of the sync databases: the system's own stay as they are, so this
+# never leaves the system half-updated.
+set -euo pipefail
+state=/var/lib/cove/updates
+db=$state/db
+install -d "$db"
+ln -sfn /var/lib/pacman/local "$db/local"
+
+pacman -Sy --dbpath "$db" --logfile /dev/null >/dev/null
+pacman -Qu --dbpath "$db" > "$state/pending.new" || true   # exit 1: nothing to update
+mv "$state/pending.new" "$state/pending"
+[[ -s $state/pending ]] || exit 0
+pacman -Suw --noconfirm --dbpath "$db" --logfile /dev/null >/dev/null
+echo "downloaded $(wc -l < "$state/pending") update(s)"

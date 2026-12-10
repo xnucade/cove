@@ -31,6 +31,8 @@ if in_container; then
     log "Pinning builder to Arch snapshot ${ARCH_SNAPSHOT}"
     echo "Server = ${MIRROR}" > /etc/pacman.d/mirrorlist
     pacman -Syyuu --noconfirm --needed archiso grub base-devel python python-pillow python-numpy >/dev/null
+    # No -debug split packages: they doubled the [cove] repo and nobody installs them.
+    mkdir -p /etc/makepkg.conf.d && echo 'OPTIONS+=(!debug)' > /etc/makepkg.conf.d/cove.conf
 
     # Rootless containers can't mount devtmpfs, which pacstrap uses for the chroot's /dev.
     # Bind-mount the container's /dev instead (what pacstrap's own unshare mode does).

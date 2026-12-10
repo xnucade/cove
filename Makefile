@@ -7,7 +7,7 @@ IMAGE   := cove-builder:$(subst /,,$(ARCH_SNAPSHOT))
 # COVE_PKGREL / COVE_SIGN_KEY pass through from the environment when set (CI's update channel).
 RUNOPTS := --rm --privileged --security-opt label=disable -v $(CURDIR):/cove -e COVE_PKGREL -e COVE_SIGN_KEY
 
-.PHONY: iso builder vm vm-fresh smoke clean
+.PHONY: iso builder vm vm-fresh smoke install-test clean
 
 iso: builder
 	$(ENGINE) run $(RUNOPTS) $(IMAGE)
@@ -24,6 +24,10 @@ vm-fresh:
 
 smoke:
 	scripts/smoke-test.sh
+
+# Installs the newest ISO onto a disk image (in the builder container) and boots it. Needs KVM.
+install-test: builder
+	ENGINE=$(ENGINE) IMAGE=$(IMAGE) scripts/install-test.sh
 
 # build/ and out/ are root-owned after a rootful (docker/sudo) build.
 clean:

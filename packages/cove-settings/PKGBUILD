@@ -8,16 +8,17 @@ source "${COVE_CONF:-${startdir}/../../cove.conf}"
 pkgname=cove-settings
 pkgver=${COVE_VERSION}
 pkgrel=1
-pkgdesc="Cove system defaults, window effects, snapshot restore"
+pkgdesc="Cove system defaults, window effects, snapshots, updates and performance tuning"
 arch=('any')
 url="${COVE_HOME_URL}"
 license=('MIT')
 depends=('cove-themes' 'cove-branding' 'plasma-workspace' 'kwin' 'sddm' 'kdialog' 'polkit'
          'btrfs-progs' 'util-linux' 'qt6-declarative' 'zram-generator' 'dbus' 'systemd'
          'kwin-effects-better-blur-dx' 'kwin-effect-rounded-corners' 'kwin-effects-geometry-change'
-         'bibata-cursor-theme' 'papirus-icon-theme' 'kconfig')
-optdepends=('snapper: system snapshots')
+         'bibata-cursor-theme' 'papirus-icon-theme' 'kconfig'
+         'openssh' 'gamemode' 'snapper' 'firewalld')
 backup=('etc/sddm.conf.d/30-cove-theme.conf')
+install=cove-settings.install
 package() {
     : "${COVE_GENERATED:?set by scripts/build.sh}"
     local gen="${COVE_GENERATED}" src="${startdir}"
@@ -30,8 +31,12 @@ package() {
     install -Dm644 "${gen}/settings/30-cove-theme.conf" -t "${pkgdir}/etc/sddm.conf.d/"
     install -Dm644 "${src}/zram-generator.conf" -t "${pkgdir}/usr/lib/systemd/"
     install -Dm644 "${src}/99-cove-zram.conf" -t "${pkgdir}/usr/lib/sysctl.d/"
+    install -Dm644 "${src}/60-cove-ioschedulers.rules" -t "${pkgdir}/usr/lib/udev/rules.d/"
 
-    install -Dm755 "${src}"/bin/cove-rollback-{check,apply} "${src}"/bin/cove-{effects-guard,terminal-theme,accent-selection} -t "${pkgdir}/usr/lib/cove/"
+    install -Dm755 "${src}"/bin/cove-rollback-{check,apply} "${src}"/bin/cove-{effects-guard,terminal-theme,accent-selection} \
+                   "${src}"/bin/cove-{system-helper,update-download} -t "${pkgdir}/usr/lib/cove/"
+    # Background update downloads (switched on by the installer; a switch in Settings).
+    install -Dm644 "${src}"/systemd/cove-update-download.{service,timer} -t "${pkgdir}/usr/lib/systemd/system/"
     # Konsole follows light / dark mode and selections stay solid accent: run at login and
     # whenever kdeglobals changes.
     install -Dm644 "${src}"/systemd/cove-theme-sync.{path,service} -t "${pkgdir}/usr/lib/systemd/user/"
@@ -39,5 +44,5 @@ package() {
     ln -s ../cove-theme-sync.path "${pkgdir}/usr/lib/systemd/user/default.target.wants/"
     ln -s ../cove-theme-sync.service "${pkgdir}/usr/lib/systemd/user/default.target.wants/"
     install -Dm644 "${src}/cove-rollback.desktop" "${src}/cove-effects-guard.desktop" -t "${pkgdir}/etc/xdg/autostart/"
-    install -Dm644 "${src}/org.cove.rollback.policy" -t "${pkgdir}/usr/share/polkit-1/actions/"
+    install -Dm644 "${src}"/org.cove.{rollback,system}.policy -t "${pkgdir}/usr/share/polkit-1/actions/"
 }

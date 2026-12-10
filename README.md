@@ -36,6 +36,7 @@ installer/                Calamares settings, modules, branding, target scripts,
 scripts/build.sh          generate -> packages -> repo -> ISO (runs inside the builder container)
 scripts/run-vm.sh         QEMU/KVM + OVMF test VM
 scripts/smoke-test.sh     headless boot test over the serial console
+scripts/install-test.sh   installs the ISO to a disk image and boots it (CI)
 Containerfile, Makefile   `make iso` on any Linux host with podman or docker
 docs/                     DESIGN.md (the look), DECISIONS.md (why things are the way they are)
 ```
@@ -81,6 +82,19 @@ log goes to `build/smoke/serial.log`, the verdict and diagnostics (from a second
 ISO: `python3 design/generate.py --out build/generated`.
 CI runs it on every push.
 
+### Install test
+
+```bash
+make install-test
+```
+
+Installs the newest ISO onto a disk image the way the installer does (partitions, btrfs
+subvolumes, the target scripts from the ISO, GRUB), then boots it and passes when the login
+screen is up, `/` is the `@` subvolume and the "Fresh install" snapshot exists. Calamares has
+no unattended mode, so `scripts/install-test.sh` follows its module order and configs instead
+of driving its screens. Needs podman or docker, QEMU, OVMF and KVM. CI runs it after the smoke
+test; packages are only published when both pass. Logs in `build/install/`.
+
 ### UTM (Apple silicon or Intel Mac)
 
 Cove is x86_64, so on Apple silicon UTM **emulates** it (slow, but fine for checking the look
@@ -105,7 +119,7 @@ the snapshot list.
 | Type | Linux / Arch Linux (64-bit) |
 | System → Enable EFI | **on** (required: Cove is UEFI-only) |
 | Memory / CPUs | ≥ 4096 MB (6144 recommended) / 4 |
-| Display → Graphics Controller | **VMSVGA**, Video Memory **128 MB**, 3D Acceleration **on** |
+| Display → Graphics Controller | **VMSVGA**, Video Memory **128 MB**, 3D Acceleration **off** (on can freeze the boot) |
 | Storage | ≥ 40 GB VDI on the SATA controller; ISO on an optical drive |
 | Network | NAT |
 
@@ -150,6 +164,11 @@ Installed systems update through Discover, like any app. Two sources:
 The installer points pacman at both (`/etc/pacman.d/cove-mirrorlist` and `cove-repo.conf`,
 from `cove-updates`). The live ISO keeps Arch's stock pacman.conf.
 
+Installed systems also download updates in the background (`cove-update-download.timer`, every
+6 hours, only on AC power, at idle priority) into pacman's cache, using a private copy of the
+sync databases so nothing is half-updated; installing stays the user's choice. **Settings ›
+Updates & Recovery** shows what's ready, turns the downloads off, and lists snapshots.
+
 **Signing key.** CI reads the private key from the `COVE_REPO_KEY` secret; the public half is
 in `packages/cove-updates/cove.gpg`. Keep a backup of the private key outside the repo: without
 it, new packages can't be signed with a key installed systems trust.
@@ -158,8 +177,9 @@ it, new packages can't be signed with a key installed systems trust.
 
 Every pacman transaction takes a snapshot before and after (snap-pac); the first one is
 "Fresh install". To undo a bad update: restart, hold **Shift**, choose **Cove snapshots**, pick
-one. Cove starts from it and asks whether to **Restore This Snapshot**. Your Home folder is
-never rolled back. Details in [docs/DECISIONS.md](docs/DECISIONS.md).
+one. Cove starts from it and asks whether to **Restore This Snapshot**. Or, while the system
+still runs, pick a snapshot in **Settings › Updates & Recovery** and restart. Your Home folder
+is never rolled back. Details in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Known issues (milestones 2–3)
 

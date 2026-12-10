@@ -237,7 +237,8 @@ the end of each page to KDE's detailed page for rare options (opened on its own 
 kcmshell6). Pages:
 
 - **Wi-Fi & Network**: Wi-Fi and airplane-mode switches, networks in range with an inline
-  password field (Plasma's network module, as in the status menu).
+  password field (Plasma's network module, as in the status menu), and **Remote Login** (the
+  SSH server, off by default; on, it shows `ssh user@address` and opens the firewall).
 - **Bluetooth**: on/off and paired devices (connect / disconnect); Add Device… runs Bluedevil's
   wizard.
 - **Sound**: output and input volume with mute, and the device lists (Plasma's volume module).
@@ -264,9 +265,19 @@ kcmshell6). Pages:
 - **Date & Time**: a large clock, the time zone (a searchable list of places with their
   country and offset), network time or setting the date and time by hand (systemd-timedated,
   confirmed through polkit), and the top bar clock's 24-hour time and date.
+- **Updates & Recovery**: the Cove version, updates ready to install (the background
+  download's list) with a button into Discover's updates, the background-download switch, and
+  the snapshots (newest first, pre/post pairs shown once, described by what ran) with
+  **Restore…**: a card says what changes, restores through `cove-rollback-apply` and offers
+  **Restart Now**.
 - **About**: model, name, processor, memory, graphics, storage, version, kernel.
 - **All Settings**: every KDE page System Settings would list (minus kiosk-hidden ones),
   searchable; the sidebar search offers it for anything without a Cove page.
+
+**Keyboard shortcuts** (Meta+/, `cove-control --shortcuts`): the screen dims and a card lists
+the shortcuts worth knowing in groups (getting around, windows, desktops, apps, session), each
+as key caps. They are read from `kglobalshortcutsrc`, so a changed shortcut shows as changed
+and a switched-off one is left out. Esc, a click, losing focus or Meta+/ again closes it.
 
 One place per setting, one app per job. "Appearance" and "About This Computer" are entries
 that open Settings at that page (`cove-control --page appearance|about`). KDE's System

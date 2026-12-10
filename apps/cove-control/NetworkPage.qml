@@ -148,6 +148,25 @@ SettingsPage {
         }
     }
 
+    Section {
+        heading: qsTr("Remote Login")
+        description: qsTr("Lets you sign in to this computer from another one on your network, over SSH, with your Cove password.")
+        SettingRow {
+            label: qsTr("Remote Login")
+            hint: maintenance.remoteLogin
+                  ? (maintenance.remoteAddress.length > 0 ? qsTr("On · ssh %1").arg(maintenance.remoteAddress) : qsTr("On"))
+                  : qsTr("Off")
+            QQC2.Switch {
+                checked: maintenance.remoteLogin
+                enabled: !maintenance.busy
+                onToggled: {
+                    maintenance.setRemoteLogin(checked);
+                    checked = Qt.binding(() => maintenance.remoteLogin);
+                }
+            }
+        }
+    }
+
     DetailLink {
         text: qsTr("VPN, hotspot and advanced network settings")
         page: "kcm_networkmanagement"

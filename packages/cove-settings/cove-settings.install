@@ -1,0 +1,14 @@
+# Background update downloads. A fresh install (the ISO's pacstrap, so every system installed
+# from it) only leaves the mark: the installer enables the timer, and the live session must not
+# download into RAM. Systems installed before the timer existed get it switched on once, on
+# their first upgrade; after that it's the switch in Settings.
+_mark=/var/lib/cove/updates/.timer-default
+post_install() {
+    install -d /var/lib/cove/updates
+    touch "$_mark"
+}
+post_upgrade() {
+    [[ -e $_mark ]] && return 0
+    post_install
+    systemctl enable --now cove-update-download.timer >/dev/null 2>&1 || true
+}
