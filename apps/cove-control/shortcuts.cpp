@@ -3,6 +3,9 @@
 #include <KConfigGroup>
 #include <KSharedConfig>
 
+#include <QHash>
+#include <QList>
+
 using namespace Qt::StringLiterals;
 
 namespace
