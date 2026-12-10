@@ -25,7 +25,8 @@ log() { echo "==> $*"; }
 # ---------------------------------------------------------------------------- build the disk
 build_disk() {
     [[ $EUID -eq 0 ]] || { echo "--build-disk needs root (run it in the builder container)" >&2; exit 1; }
-    local iso=$1 T=/mnt/target M=/mnt/iso loop_esp loop_root
+    # Globals, not locals: the EXIT trap runs after this function has returned.
+    iso=$1 T=/mnt/target M=/mnt/iso loop_esp='' loop_root=''
     rm -f "$DISK"; mkdir -p "$DIR" "$T" "$M"
     cleanup_disk() {
         set +e
@@ -52,6 +53,12 @@ EOF
     loop_root=$(losetup -f --show --offset $((1050624 * 512)) "$DISK")
     mkfs.fat -F 32 -n EFI "$loop_esp" >/dev/null
     mkfs.btrfs -q -f -L cove "$loop_root"
+    # No udev in a container: make the /dev/disk/by-uuid links grub-btrfs and GRUB's scripts
+    # look for (the live system has them).
+    mkdir -p /dev/disk/by-uuid
+    for dev in "$loop_esp" "$loop_root"; do
+        ln -sf "../../${dev#/dev/}" "/dev/disk/by-uuid/$(blkid -s UUID -o value "$dev")"
+    done
 
     log "mount: btrfs subvolumes (installer/modules/mount.conf)"
     mount "$loop_root" "$T"
