@@ -1,0 +1,27 @@
+#!/bin/bash
+# Runs on the live system (not chrooted) with the target root as $1.
+# NVIDIA GPUs get the open kernel modules. That needs a download, so it runs through arch-chroot
+# (which gives the target working DNS). Offline installs leave a marker for the Setup Assistant.
+set -uo pipefail
+root="${1:?target root}"
+log() { echo "cove-target-hardware: $*"; }
+
+nvidia=0
+for dev in /sys/bus/pci/devices/*; do
+    [[ "$(cat "$dev/vendor" 2>/dev/null)" == 0x10de ]] || continue
+    [[ "$(cat "$dev/class" 2>/dev/null)" == 0x03* ]] && nvidia=1
+done
+(( nvidia )) || { log "no NVIDIA GPU"; exit 0; }
+
+headers=()
+for k in linux linux-lts; do
+    arch-chroot "$root" pacman -Q "$k" >/dev/null 2>&1 && headers+=("$k-headers")
+done
+log "NVIDIA GPU found: installing nvidia-open-dkms (${headers[*]})"
+if arch-chroot "$root" pacman -Sy --noconfirm --needed nvidia-open-dkms nvidia-utils "${headers[@]}"; then
+    log "NVIDIA driver installed"
+else
+    install -Dm644 /dev/null "$root/var/lib/cove/nvidia-pending"
+    log "WARNING: no network; NVIDIA driver will be offered after first boot"
+fi
+exit 0

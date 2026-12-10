@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Cove" }],
+        "Category": "Date and Time",
+        "Description": "The date and time in the top bar, with a month calendar.",
+        "Icon": "preferences-system-time",
+        "Id": "org.cove.clock",
+        "License": "MIT",
+        "Name": "Cove Clock",
+        "Version": "1.0",
+        "Website": "https://github.com/xnucade/cove"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

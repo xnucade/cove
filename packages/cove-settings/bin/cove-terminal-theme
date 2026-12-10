@@ -1,0 +1,32 @@
+#!/bin/bash
+# Keep Konsole in step with light / dark mode. Cove ships two Konsole profiles, "Cove" (light)
+# and "Cove Dark". Whenever kdeglobals changes (cove-theme-sync.path), this makes the one
+# matching the colour scheme the default for new windows. (Switching open sessions would need
+# Konsole's security-sensitive D-Bus API, which Cove leaves off.) Someone who picked another
+# default profile is left alone.
+set -u
+
+# A theme change rewrites kdeglobals several times in a row, and the path unit does not fire
+# again while this runs, so let the writes settle before reading.
+sleep 2
+
+# Judge by the window background actually in use: the ColorScheme key is not always written
+# (applying a Global Theme or an accent writes the colours themselves).
+bg=$(kreadconfig6 --file kdeglobals --group Colors:Window --key BackgroundNormal)
+IFS=, read -r r g b _ <<<"${bg:-255,255,255}"
+if (( ${r:-255} * 299 + ${g:-255} * 587 + ${b:-255} * 114 < 128000 )); then
+    want="Cove Dark"
+else
+    want="Cove"
+fi
+
+current=$(kreadconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile)
+case ${current} in
+    ""|"Cove.profile"|"Cove Dark.profile") ;;
+    *) exit 0 ;;
+esac
+if [[ ${current} != "${want}.profile" ]]; then
+    kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile "${want}.profile"
+fi
+
+exit 0

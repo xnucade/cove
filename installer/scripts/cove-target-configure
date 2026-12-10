@@ -1,0 +1,63 @@
+#!/bin/bash
+# Runs inside the target chroot after users, display manager and services are configured.
+set -euo pipefail
+log() { echo "cove-target-configure: $*"; }
+
+# ---- Accounts ---------------------------------------------------------------------------
+# No root password is asked for; make sure root can't log in with the live ISO's empty one.
+passwd -l root >/dev/null
+
+# ---- Keyboard: hand the layout chosen in the installer to Plasma ---------------------------
+conf=/etc/X11/xorg.conf.d/00-keyboard.conf
+if [[ -f $conf ]]; then
+    opt() { sed -n "s/.*Option \"$1\" \"\(.*\)\".*/\1/p" "$conf" | head -1; }
+    install -d /etc/xdg
+    cat > /etc/xdg/kxkbrc <<KXKB
+[Layout]
+LayoutList=$(opt XkbLayout)
+VariantList=$(opt XkbVariant)
+Model=$(opt XkbModel)
+Options=$(opt XkbOptions)
+ResetOldOptions=true
+Use=true
+KXKB
+    log "keyboard: $(opt XkbLayout) $(opt XkbVariant)"
+fi
+
+# ---- Snapshots: snapper on the flat @snapshots subvolume ---------------------------------
+# `snapper create-config` would create a nested .snapshots subvolume, which is wrong for a flat
+# layout, so write its config directly. snap-pac adds the pacman pre/post snapshots.
+install -Dm640 /usr/share/snapper/config-templates/default /etc/snapper/configs/root
+sed -i -e 's/^SUBVOLUME=.*/SUBVOLUME="\/"/' \
+       -e 's/^ALLOW_GROUPS=.*/ALLOW_GROUPS="wheel"/' \
+       -e 's/^SYNC_ACL=.*/SYNC_ACL="yes"/' \
+       -e 's/^TIMELINE_CREATE=.*/TIMELINE_CREATE="no"/' \
+       -e 's/^NUMBER_LIMIT=.*/NUMBER_LIMIT="12"/' \
+       -e 's/^NUMBER_LIMIT_IMPORTANT=.*/NUMBER_LIMIT_IMPORTANT="6"/' /etc/snapper/configs/root
+install -d /etc/conf.d
+echo 'SNAPPER_CONFIGS="root"' > /etc/conf.d/snapper
+chmod 750 /.snapshots
+# The first snapshot ("Fresh install") is taken at the very end, by cove-target-snapshot.
+
+# ---- Flathub (Discover's app source). Needs the network; harmless if it is already set up.
+if command -v flatpak >/dev/null; then
+    flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+        && log "flathub remote added" || log "WARNING: could not add Flathub now; Discover will offer it"
+fi
+
+# ---- Power: power-profiles-daemon only on portables ---------------------------------------
+chassis="$(cat /sys/class/dmi/id/chassis_type 2>/dev/null || echo 0)"
+case "$chassis" in
+    8|9|10|11|14|30|31|32) log "portable (chassis $chassis): keeping power-profiles-daemon" ;;
+    *) systemctl disable power-profiles-daemon.service 2>/dev/null || true
+       pacman -Rns --noconfirm power-profiles-daemon >/dev/null 2>&1 && log "desktop: removed power-profiles-daemon" || true ;;
+esac
+
+# ---- VM guest tools: drop them on bare metal ------------------------------------------------
+virt="$(systemd-detect-virt 2>/dev/null || true)"
+if [[ -z $virt || $virt == none ]]; then
+    pacman -Rns --noconfirm qemu-guest-agent spice-vdagent virtualbox-guest-utils open-vm-tools >/dev/null 2>&1 \
+        && log "bare metal: removed VM guest tools" || true
+else
+    log "virtual machine ($virt): keeping guest tools"
+fi

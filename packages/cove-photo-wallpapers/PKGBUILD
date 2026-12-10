@@ -1,0 +1,63 @@
+# Maintainer: Cove <https://github.com/xnucade/cove>
+# Photo wallpapers from Wikimedia Commons (CC BY / CC BY-SA / public domain), cropped to 16:9
+# and resized to 5120x2880 at build time by prepare.py. Photographers, licences and source
+# pages are in photos.json, which also becomes each wallpaper's metadata and the CREDITS file.
+# Originals are pinned by sha256 (checked against the sha1 Commons publishes when added).
+source "${COVE_CONF:-${startdir}/../../cove.conf}"
+
+pkgname=cove-photo-wallpapers
+pkgver=${COVE_VERSION}
+pkgrel=1
+pkgdesc="Photo wallpapers for Cove (5K, from Wikimedia Commons)"
+arch=('any')
+url="${COVE_HOME_URL}"
+license=('CC-BY-SA-4.0' 'CC-BY-SA-3.0' 'CC-BY-4.0' 'LicenseRef-Public-Domain')
+makedepends=('python' 'python-pillow')
+
+# Wikimedia asks automated clients to identify themselves. makepkg splits this on spaces and
+# ignores quotes, so no argument may contain a space (or be quoted).
+DLAGENTS=('https::/usr/bin/curl -qgfLC - --retry 3 --retry-delay 5 -A CoveBuild/1.0+https://github.com/xnucade/cove -o %o %u')
+
+_c=https://upload.wikimedia.org/wikipedia/commons
+source=(
+    "sossusvlei.jpg::${_c}/2/2e/006_Dune_45_in_Sossusvlei_at_sunrise_Photo_by_Giles_Laurent.jpg"
+    "algodones.jpg::${_c}/8/88/Imperial_Sand_Dunes2C_Southeastern_California_LCCN2013630449.jpg"
+    "lake-mystery.jpg::${_c}/9/9d/Lake_Mystery%2C_Canterbury%2C_New_Zealand_05.jpg"
+    "myvatn.jpg::${_c}/9/99/039_Northern_lights_over_M%C3%BDvatn_%28Iceland%29_Photo_by_Giles_Laurent.jpg"
+    "abisko.jpg::${_c}/a/a6/Aurora_in_Abisko_near_Tornetr%C3%A4sk.jpg"
+    "lofoten.jpg::${_c}/f/f0/Cirrus_front_over_Austnesfjorden%2C_Austv%C3%A5g%C3%B8ya%2C_Lofoten%2C_Norway%2C_2015_April.jpg"
+    "fjord.jpg::${_c}/a/ac/Tip_of_the_fjord-Abstract.jpg"
+    "cosmic-cliffs.jpg::${_c}/4/44/NASA%E2%80%99s_Webb_Reveals_Cosmic_Cliffs%2C_Glittering_Landscape_of_Star_Birth.jpg"
+    "baikal.jpg::${_c}/5/53/Lake_Baikal_in_winter.jpg"
+    "aresquiers.jpg::${_c}/b/bd/Sunset_on_the_Aresquiers_beach.jpg"
+    "photos.json"
+    "prepare.py"
+)
+noextract=("${source[@]%%::*}")
+sha256sums=(
+    'a29676904ca8d54a9e2f3985b86ee9e9f5bfb18bb545ada8b740b1c1efdf520a'
+    '592a1b18909836d9e3860f814e422478406f1f2ce48bfae4fb83ed921d67bd79'
+    'ef9bfb049a3a63f3feace2051da6427d64fda48b99e5142bd1d622283c32ce2a'
+    '4f05afab763bf5e8c77323468488c0dc33abd80429b020a49e85b232ac1e150a'
+    '57137b7dedac2f2cbffad00b8cf3bd75b9ea0da428b5df9af8fd0a7e2f7bc994'
+    '93685474904136e5fd524cff3c82c64ee217830cea2c05777d17b129decf6e59'
+    '16288a36265119eb31d88a17654428a46357eb66ab248e594ab5fc98c075c2f7'
+    'cf12eb6b9479382f8d9c49b3ebb5ae4363c00dbc803dd1ca8410ab8f1f70ae23'
+    'e1f655832e6b19ccbe6d17efb0f1204b42891fbea8bacb9845f2f025ecccb156'
+    'dc2710664581ec24f11c19fc3cb675a8a492deba26ac49bc5f8b01d688811da2'
+    'SKIP'
+    'SKIP'
+)
+
+build() {
+    rm -rf out
+    python -I prepare.py photos.json . out
+}
+
+package() {
+    install -d "${pkgdir}/usr/share/wallpapers"
+    cp -r out/* "${pkgdir}/usr/share/wallpapers/"
+    rm "${pkgdir}/usr/share/wallpapers/CREDITS"
+    install -Dm644 out/CREDITS "${pkgdir}/usr/share/licenses/${pkgname}/CREDITS"
+    find "${pkgdir}/usr/share/wallpapers" -type d -exec chmod 755 {} + -o -type f -exec chmod 644 {} +
+}

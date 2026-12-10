@@ -1,0 +1,14 @@
+# Tuning read by the Cove application style (Breeze with Cove's menus) and by Breeze itself. Users' own ~/.config/breezerc wins.
+[Style]
+# Translucent, blurred menus (glass on chrome).
+MenuOpacity=@glass.menuOpacity@
+# Pages inside apps cross-fade instead of cutting.
+AnimationsEnabled=true
+StackedWidgetTransitionsEnabled=true
+ProgressBarAnimated=true
+# Cleaner scroll bars: no arrow buttons.
+ScrollBarAddLineButtons=0
+ScrollBarSubLineButtons=0
+ToolBarDrawItemSeparator=false
+TabBarDrawCenteredTabs=true
+WindowDragMode=WD_MINIMAL

@@ -1,0 +1,25 @@
+#!/bin/bash
+# Root (via pkexec, polkit action org.cove.system). The switches in Cove Settings that change
+# system services:
+#   cove-system-helper auto-download on|off   download updates in the background
+#   cove-system-helper remote-login on|off    SSH server + firewall opening
+set -euo pipefail
+die() { echo "$*" >&2; exit 1; }
+[[ ${2:-} == on || ${2:-} == off ]] || die "usage: cove-system-helper auto-download|remote-login on|off"
+
+firewall() {  # firewall add|remove <service>; only when firewalld is running
+    firewall-cmd --state >/dev/null 2>&1 || return 0
+    firewall-cmd --quiet --permanent --"$1"-service="$2" || true
+    firewall-cmd --quiet --reload
+}
+
+case $1 in
+    auto-download)
+        if [[ $2 == on ]]; then systemctl enable --now cove-update-download.timer
+        else systemctl disable --now cove-update-download.timer; fi ;;
+    remote-login)
+        [[ -e /usr/lib/systemd/system/sshd.service ]] || die "The SSH server (openssh) is not installed."
+        if [[ $2 == on ]]; then systemctl enable --now sshd.service; firewall add ssh
+        else systemctl disable --now sshd.service; firewall remove ssh; fi ;;
+    *) die "unknown setting: $1" ;;
+esac

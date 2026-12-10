@@ -1,0 +1,3 @@
+# Start with a clean desktop rather than restoring the last session's windows.
+[General]
+loginMode=emptySession

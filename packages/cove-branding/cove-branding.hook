@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = lsb-release
+Target = cove-branding
+
+[Action]
+Description = Applying Cove release identity...
+When = PostTransaction
+Exec = /usr/share/cove/cove-apply-branding

@@ -1,0 +1,54 @@
+#!/bin/bash
+# Runs inside the target chroot right after the live squashfs has been unpacked.
+# Turns a copy of the live system into an installable one.
+set -euo pipefail
+log() { echo "cove-target-prepare: $*"; }
+
+# 1. Kernels. mkarchiso empties /boot before squashing, but every Arch kernel package also ships
+#    its image as /usr/lib/modules/<version>/vmlinuz (that is where its own pacman hook copies
+#    from), so /boot can be rebuilt offline. Microcode is embedded by mkinitcpio's microcode hook.
+#    GRUB has to read these from btrfs itself, and it stops early ("premature end of file") on
+#    files it can't follow: zstd-compressed extents and holes. So /boot is left uncompressed (new
+#    files, including later kernels and initramfs, inherit that) and kernels are copied in full:
+#    the unpacked squashfs copy can be sparse, and a plain install/cp keeps the holes.
+install -d /boot
+btrfs property set /boot compression none 2>/dev/null || chattr +m /boot 2>/dev/null ||
+    log "could not turn off compression for /boot (not btrfs?)"
+found=0
+for dir in /usr/lib/modules/*/; do
+    [[ -f "$dir/pkgbase" && -f "$dir/vmlinuz" ]] || continue
+    pkgbase="$(<"$dir/pkgbase")"
+    rm -f "/boot/vmlinuz-$pkgbase"
+    cp --sparse=never --reflink=never "$dir/vmlinuz" "/boot/vmlinuz-$pkgbase"
+    chmod 644 "/boot/vmlinuz-$pkgbase"
+    log "restored /boot/vmlinuz-$pkgbase"
+    found=1
+done
+(( found )) || { echo "cove-target-prepare: no kernel found under /usr/lib/modules" >&2; exit 1; }
+
+# 2. Live-only configuration out. (Live-only packages go later, in the packages step.)
+rm -f /etc/mkinitcpio.conf.d/archiso.conf \
+      /etc/sddm.conf.d/20-cove-live-autologin.conf \
+      /etc/sudoers.d/10-cove-live \
+      /etc/systemd/journald.conf.d/volatile-storage.conf \
+      /etc/systemd/logind.conf.d/do-not-suspend.conf \
+      /etc/systemd/system-generators/systemd-gpt-auto-generator \
+      /usr/local/bin/cove-smoke-report
+rm -rf /etc/cove-live
+for unit in cove-live-user.service cove-smoke-report.service pacman-init.service etc-pacman.d-gnupg.mount; do
+    find /etc/systemd/system -name "$unit" \( -type l -o -type f \) -delete
+done
+
+# 3. pacman keyring: the live system keeps it on a tmpfs, so the copy is empty.
+rm -rf /etc/pacman.d/gnupg
+pacman-key --init >/dev/null
+pacman-key --populate archlinux cove >/dev/null
+log "pacman keyring initialised"
+
+# 4. Updates (cove-updates): Arch packages from the snapshot Cove has tested, which an update of
+#    cove-updates moves forward, and Cove's own packages from the signed [cove] repo. The live
+#    system keeps Arch's stock pacman.conf; only installed systems are pointed here.
+sed -i 's|^Include = /etc/pacman.d/mirrorlist$|Include = /etc/pacman.d/cove-mirrorlist|' /etc/pacman.conf
+grep -q '^Include = /etc/pacman.d/cove-repo.conf' /etc/pacman.conf ||
+    printf '\n# Cove packages (cove-updates)\nInclude = /etc/pacman.d/cove-repo.conf\n' >> /etc/pacman.conf
+log "updates: Arch snapshot $(sed -n 's|^Server = .*/repos/\([0-9/]*\)/.*|\1|p' /etc/pacman.d/cove-mirrorlist) + [cove]"

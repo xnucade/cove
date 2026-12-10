@@ -1,0 +1,14 @@
+[SddmGreeterTheme]
+Name=Cove
+Description=Cove login screen
+Author=Cove
+License=CC-BY-SA-4.0
+Type=sddm-theme
+Version=%%VERSION%%
+Website=https://github.com/xnucade/cove
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=translations
+Theme-Id=cove
+Theme-API=2.0
+QtVersion=6

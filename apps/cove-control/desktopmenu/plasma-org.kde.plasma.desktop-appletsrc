@@ -1,0 +1,6 @@
+[ActionPlugins][0]
+MiddleButton;NoModifier=org.kde.paste
+RightButton;NoModifier=org.cove.desktopmenu
+
+[ActionPlugins][1]
+RightButton;NoModifier=org.kde.contextmenu

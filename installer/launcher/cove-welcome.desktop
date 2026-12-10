@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Cove
+Exec=/usr/bin/cove-welcome
+Icon=cove-logo
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+X-KDE-AutostartScript=false

@@ -1,0 +1,14 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+  "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- Cove Settings (org.cove.settings) is the one Settings app in the app grid and menus; KDE's
+     System Settings stays installed for its detailed pages (opened from Settings > All Settings)
+     but is not listed. Merged into plasma-applications.menu through <DefaultMergeDirs/>. -->
+<Menu>
+	<Name>Applications</Name>
+	<Menu>
+		<Name>System</Name>
+		<Exclude>
+			<Filename>systemsettings.desktop</Filename>
+		</Exclude>
+	</Menu>
+</Menu>

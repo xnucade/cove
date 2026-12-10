@@ -1,0 +1,18 @@
+# Not enabled. scripts/smoke-test.sh pulls it in with the kernel argument
+# systemd.wants=cove-smoke-report.service and reads the verdict from the second serial port.
+#
+# Type=exec, not oneshot: a oneshot pulled in by the default target would hold
+# graphical.target back until the verdict is in. ttyS1, not ttyS0: serial-getty on ttyS0
+# calls vhangup() when it starts, which silently revokes any other writer's handle.
+[Unit]
+Description=Cove smoke test: report live-session state on the second serial port
+After=display-manager.service
+
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/cove-smoke-report
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/ttyS1
+TTYReset=no
+TTYVHangup=no

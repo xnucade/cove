@@ -1,0 +1,9 @@
+# Files (Dolphin). The look comes from the Cove widget style (sidebar on the window surface,
+# files on a rounded card, a soft path bar; see docs/DESIGN.md); these are the defaults around it.
+# The status bar runs under the card instead of floating over its corner.
+[General]
+ShowStatusBar=FullWidth
+
+# Icon-only toolbar: Split shows as its symbol, like back, forward, search and the menu.
+[MainWindow][Toolbar mainToolBar]
+ToolButtonStyle=IconOnly

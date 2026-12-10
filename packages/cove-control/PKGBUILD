@@ -1,0 +1,44 @@
+# Maintainer: Cove <https://github.com/xnucade/cove>
+# Cove Settings: everyday settings (Wi-Fi, Bluetooth, sound, displays, mouse and trackpad,
+# keyboard, power, appearance, notifications, users, date and time, about) in one window, with KDE's detailed pages one click
+# away. Also the desktop's right-click menu. Source lives in apps/cove-control; colours and
+# defaults come from the CoveTokens.js that design/generate.py writes.
+source "${COVE_CONF:-${startdir}/../../cove.conf}"
+
+pkgname=cove-control
+provides=('cove-appearance')
+replaces=('cove-appearance')
+conflicts=('cove-appearance')
+pkgver=${COVE_VERSION}
+pkgrel=1
+pkgdesc="Cove Settings: everyday settings in one window, in Cove's style"
+arch=('x86_64')
+url="${COVE_HOME_URL}"
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'kconfig' 'kdbusaddons' 'kwindowsystem' 'kio' 'kservice' 'libplasma'
+         'kirigami' 'qqc2-desktop-style' 'plasma-workspace' 'kwin'
+         'plasma-nm' 'plasma-pa' 'bluez-qt' 'powerdevil'
+         'accountsservice' 'libxcrypt' 'xkeyboard-config' 'tzdata'
+         'cove-settings')
+optdepends=('kinfocenter: full system details from About'
+            'bluedevil: adding Bluetooth devices')
+makedepends=('cmake' 'extra-cmake-modules' 'qt6-tools')
+
+prepare() {
+    : "${COVE_ROOT:?set by scripts/build.sh}" "${COVE_GENERATED:?set by scripts/build.sh}"
+    rm -rf "${srcdir}/cove-control"
+    cp -a "${COVE_ROOT}/apps/cove-control" "${srcdir}/cove-control"
+    cp "${COVE_GENERATED}/qml/CoveTokens.js" "${srcdir}/cove-control/"
+}
+
+build() {
+    cmake -B build -S cove-control \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCOVE_VERSION="${pkgver}"
+    cmake --build build
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install build
+}

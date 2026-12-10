@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep Konsole's profile and the selection colours in step with Cove's colours
+# kdeglobals is written in bursts; never let that trip the start limit.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# cove-terminal-theme waits for the burst of writes to settle, so the accent fix runs after it.
+ExecStart=/usr/lib/cove/cove-terminal-theme
+ExecStart=/usr/lib/cove/cove-accent-selection

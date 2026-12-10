@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Id": "cove-snap",
+        "Name": "Snap Layouts",
+        "Description": "Drag a window to the top of the screen, or press Meta+Z, and pick where it goes.",
+        "Icon": "view-split-left-right",
+        "Authors": [{ "Name": "Cove" }],
+        "License": "MIT",
+        "Version": "1.0",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml",
+    "KPackageStructure": "KWin/Script"
+}

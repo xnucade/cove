@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Cove" }],
+        "Category": "Application Launchers",
+        "Description": "Search, pinned apps, all apps and recent files, with your account and power at the bottom.",
+        "Icon": "view-app-grid-symbolic",
+        "Id": "org.cove.launcher",
+        "License": "MIT",
+        "Name": "Cove Launcher",
+        "Version": "1.0",
+        "Website": "https://github.com/xnucade/cove"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

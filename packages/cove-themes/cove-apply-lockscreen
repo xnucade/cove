@@ -1,0 +1,31 @@
+#!/bin/sh
+# cove-apply-lockscreen [apply|restore]
+# Plasma takes the lock screen from its desktop shell package (lockscreen/LockScreen.qml), not from
+# the Global Theme, and the shell package can't be swapped without moving the whole desktop to it.
+# So Cove's lock screen goes over Plasma's file, and pacman hooks put it back after every Plasma
+# upgrade (apply) and put Plasma's own back when cove-themes is removed (restore). If Cove's file
+# ever fails to load, the greeter falls back to its built-in locker, so no one is locked out.
+dir=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen
+ours=/usr/share/cove/lockscreen/LockScreen.qml
+keep=/var/lib/cove/LockScreen.plasma.qml
+marker="Cove lock screen"
+
+[ -f "$dir/LockScreen.qml" ] || exit 0
+case "${1:-apply}" in
+apply)
+    [ -f "$ours" ] || exit 0
+    cmp -s "$ours" "$dir/LockScreen.qml" && exit 0
+    if ! grep -q "$marker" "$dir/LockScreen.qml"; then
+        # Plasma's own (fresh from an install or upgrade): keep it for restore.
+        install -Dm644 "$dir/LockScreen.qml" "$keep"
+    fi
+    install -m644 "$ours" "$dir/LockScreen.qml"
+    ;;
+restore)
+    if grep -q "$marker" "$dir/LockScreen.qml" && [ -f "$keep" ]; then
+        install -m644 "$keep" "$dir/LockScreen.qml"
+    fi
+    rm -f "$keep"
+    ;;
+esac
+exit 0

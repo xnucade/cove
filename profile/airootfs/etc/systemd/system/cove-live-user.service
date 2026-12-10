@@ -1,0 +1,16 @@
+[Unit]
+Description=Create the Cove live session user
+Before=display-manager.service systemd-user-sessions.service
+ConditionPathExists=!/home/live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/useradd -m -G wheel,audio,video,network,lp -c "Live User" -s /bin/bash live
+ExecStart=/usr/bin/passwd -d live
+# Live-only defaults (no screen blanking, no lock screen) on top of /etc/skel.
+ExecStart=/usr/bin/cp -rT /etc/cove-live/home /home/live
+ExecStart=/usr/bin/chown -R live:live /home/live
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,36 @@
+#!/bin/bash
+# Root (via pkexec, org.cove.rollback). Makes snapper snapshot N the new "@" subvolume:
+#   @            -> @.old-<timestamp>   (set aside, not deleted)
+#   @snapshots/N/snapshot -> writable snapshot named @
+# fstab and GRUB mount "@" by name, so the next boot uses it.
+set -euo pipefail
+die() { echo "cove-rollback: $*" >&2; exit 1; }
+
+n=${1:-}
+[[ $n =~ ^[0-9]+$ ]] || die "usage: cove-rollback-apply <snapshot number>"
+
+cmdline=$(</proc/cmdline)
+[[ $cmdline =~ (^|[[:space:]])root=([^[:space:]]+) ]] || die "no root= on the kernel command line"
+root=${BASH_REMATCH[2]}
+case $root in
+    UUID=*|PARTUUID=*|LABEL=*) dev=$(findfs "$root") ;;
+    /dev/*) dev=$root ;;
+    *) die "unrecognised root=$root" ;;
+esac
+[[ -b $dev ]] || die "root device $dev not found"
+
+mnt=$(mktemp -d /run/cove-rollback.XXXXXX)
+mount -o subvolid=5 "$dev" "$mnt"
+trap 'umount "$mnt" && rmdir "$mnt"' EXIT
+
+src="$mnt/@snapshots/$n/snapshot"
+[[ -d $src ]] || die "snapshot $n not found"
+[[ -d $mnt/@ ]] || die "no @ subvolume on $dev"
+
+old="@.old-$(date +%Y%m%d-%H%M%S)"
+mv "$mnt/@" "$mnt/$old"
+if ! btrfs subvolume snapshot "$src" "$mnt/@" >/dev/null; then
+    mv "$mnt/$old" "$mnt/@"
+    die "could not create the new @; put the old one back"
+fi
+echo "cove-rollback: snapshot $n is now @ (previous system kept as $old)"

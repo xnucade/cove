@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=About This Computer
+Comment=Version, processor, memory and graphics at a glance
+Exec=cove-control --page about
+Icon=cove-logo
+Categories=System;
+Keywords=about;version;system;hardware;specs;
+StartupNotify=true

@@ -1,0 +1,697 @@
+diff --git a/kstyle/breeze.json b/kstyle/breeze.json
+index a3d2b19..a8e7dac 100644
+--- a/kstyle/breeze.json
++++ b/kstyle/breeze.json
+@@ -1 +1 @@
+-{ "Keys": [ "Breeze" ] }
++{ "Keys": [ "Cove" ] }
+diff --git a/kstyle/breezehelper.cpp b/kstyle/breezehelper.cpp
+index 43c47ee..f8791e2 100644
+--- a/kstyle/breezehelper.cpp
++++ b/kstyle/breezehelper.cpp
+@@ -546,6 +546,9 @@ void Helper::renderSidePanelFrame(QPainter *painter, const QRectF &rect, const Q
+ void Helper::renderMenuFrame(QPainter *painter, const QRectF &rect, const QColor &color, const QColor &outline, bool roundCorners, Qt::Edges seamlessEdges)
+     const
+ {
++    // Cove: menus float free of the bar, so every corner is rounded.
++    seamlessEdges = Qt::Edges();
++
+     painter->save();
+ 
+     // set brush
+@@ -565,7 +568,7 @@ void Helper::renderMenuFrame(QPainter *painter, const QRectF &rect, const QColor
+         painter->setRenderHint(QPainter::Antialiasing);
+         QRectF frameRect(rect);
+ 
+-        qreal radius(Metrics::Frame_FrameRadius);
++        qreal radius(Metrics::Menu_FrameRadius);
+ 
+         frameRect.adjust( //
+             seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
+@@ -617,13 +620,13 @@ QRegion Helper::menuFrameRegion(const QMenu *widget)
+     }
+ 
+     const bool hasAlpha(hasAlphaChannel(widget));
+-    const auto seamlessEdges = menuSeamlessEdges(widget);
++    const Qt::Edges seamlessEdges; // Cove: always fully rounded
+     const auto roundCorners = hasAlpha;
+ 
+     if (roundCorners) {
+         QRectF frameRect(widget->rect());
+ 
+-        qreal radius(Metrics::Frame_FrameRadius);
++        qreal radius(Metrics::Menu_FrameRadius);
+ 
+         frameRect.adjust( //
+             seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
+@@ -686,39 +689,50 @@ void Helper::renderButtonFrame(QPainter *painter,
+             bgBrush = alphaColor(highlightColor, 0.125);
+             penBrush = KColorUtils::mix(highlightColor, KColorUtils::mix(palette.button().color(), palette.buttonText().color(), frameIntensityBias()), 0.5);
+         } else {
+-            bgBrush = alphaColor(highlightColor, 0);
+-            penBrush = hasNeutralHighlight ? neutralText(palette) : bgBrush;
++            // Cove: toolbar buttons get a soft tile under the pointer, no outline.
++            bgBrush = hovered && enabled ? alphaColor(palette.buttonText().color(), Cove::FlatHoverAlpha) : alphaColor(highlightColor, 0);
++            penBrush = hasNeutralHighlight ? neutralText(palette) : alphaColor(highlightColor, 0);
+         }
+     } else {
+-        if (down && enabled) {
++        if (down && enabled && defaultButton && isActiveWindow) {
++            bgBrush = KColorUtils::mix(focusColor(palette), Qt::black, Cove::AccentPressMix);
++        } else if (down && enabled) {
+             bgBrush = KColorUtils::mix(palette.button().color(), highlightColor, Metrics::Blend_Value);
+         } else if (checked) {
+             bgBrush = hasNeutralHighlight ? KColorUtils::mix(palette.button().color(), neutralText(palette), Metrics::Blend_Value)
+                                           : KColorUtils::mix(palette.button().color(), palette.buttonText().color(), 0.125);
+             penBrush =
+                 hasNeutralHighlight ? neutralText(palette) : KColorUtils::mix(palette.button().color(), palette.buttonText().color(), frameIntensityBias());
+-        } else if (isActiveWindow && defaultButton) {
+-            bgBrush = KColorUtils::mix(palette.button().color(), highlightColor, 0.2);
+-            penBrush = KColorUtils::mix(highlightColor, KColorUtils::mix(palette.button().color(), palette.buttonText().color(), frameIntensityBias()), 0.5);
++        } else if (isActiveWindow && defaultButton && enabled) {
++            // Cove: the default button is the accent itself, lighter under the pointer.
++            const QColor accent = focusColor(palette);
++            bgBrush = hovered ? KColorUtils::mix(accent, Qt::white, Cove::AccentHoverMix) : accent;
++            penBrush = bgBrush;
+         } else {
+-            bgBrush = palette.button().color();
+-            penBrush =
+-                hasNeutralHighlight ? neutralText(palette) : KColorUtils::mix(palette.button().color(), palette.buttonText().color(), frameIntensityBias());
++            // Cove: a quiet outline and a faint lift under the pointer instead of an accent ring.
++            bgBrush = hovered && enabled ? KColorUtils::mix(palette.button().color(), palette.buttonText().color(), Cove::ButtonHoverMix)
++                                         : palette.button().color();
++            penBrush = hasNeutralHighlight ? neutralText(palette)
++                                           : KColorUtils::mix(palette.button().color(), palette.buttonText().color(), Cove::ButtonOutlineMix);
+         }
+     }
+ 
+-    if ((hovered || visualFocus || down) && enabled) {
++    // Cove: keyboard focus keeps the accent ring (it must stay visible); hover and press don't.
++    const bool coveAccentFill = !flat && isActiveWindow && defaultButton && enabled && !down && !checked;
++    if (visualFocus && enabled && !coveAccentFill) {
+         penBrush = highlightColor;
++    } else if (down && enabled && !flat) {
++        penBrush = bgBrush;
+     }
+ 
+     // Animations
+-    if (bgAnimation != AnimationData::OpacityInvalid && enabled) {
++    if (bgAnimation != AnimationData::OpacityInvalid && enabled && !(isActiveWindow && defaultButton && !flat)) {
+         QColor color1 = bgBrush.color();
+         QColor color2 =
+             flat ? alphaColor(highlightColor, highlightBackgroundAlpha) : KColorUtils::mix(palette.button().color(), highlightColor, Metrics::Blend_Value);
+         bgBrush = KColorUtils::mix(color1, color2, bgAnimation);
+     }
+-    if (penAnimation != AnimationData::OpacityInvalid && enabled) {
++    if (penAnimation != AnimationData::OpacityInvalid && enabled && visualFocus) {
+         QColor color1 = penBrush.color();
+         QColor color2 = highlightColor;
+         penBrush = KColorUtils::mix(color1, color2, penAnimation);
+diff --git a/kstyle/breezemetrics.h b/kstyle/breezemetrics.h
+index 8811816..b7aa13d 100644
+--- a/kstyle/breezemetrics.h
++++ b/kstyle/breezemetrics.h
+@@ -9,6 +9,8 @@
+ 
+ #include <QtGlobal>
+ 
++#include "covemetrics.h"
++
+ namespace Breeze
+ {
+ //* standard pen widths
+@@ -39,7 +41,13 @@ struct Metrics {
+ 
+     // frames
+     static constexpr int Frame_FrameWidth = 2;
+-    static constexpr int Frame_FrameRadius = 5;
++    static constexpr int Frame_FrameRadius = Cove::ControlRadius; // Cove: rounder controls
++
++    // Cove: menus and tooltips (values from design/tokens.json)
++    static constexpr int Menu_FrameRadius = Cove::MenuRadius;
++    static constexpr int MenuItem_Radius = Cove::MenuItemRadius;
++    static constexpr int MenuItem_CheckWidth = Cove::MenuCheckWidth;
++    static constexpr int Menu_BarGap = Cove::MenuBarGap;
+ 
+     // layout
+     static constexpr int Layout_TopLevelMarginWidth = 10;
+@@ -87,7 +95,7 @@ struct Metrics {
+     static constexpr int CheckBox_Size = 20;
+     static constexpr int CheckBox_FocusMarginWidth = 2;
+     static constexpr int CheckBox_ItemSpacing = 4;
+-    static constexpr int CheckBox_Radius = Frame_FrameRadius - 1;
++    static constexpr int CheckBox_Radius = Cove::CheckRadius; // Cove: kept small, the frame radius would make circles
+ 
+     // menubar items
+     static constexpr int MenuBarItem_MarginWidth = 10;
+diff --git a/kstyle/breezeshadowhelper.cpp b/kstyle/breezeshadowhelper.cpp
+index 5307c08..3f35536 100644
+--- a/kstyle/breezeshadowhelper.cpp
++++ b/kstyle/breezeshadowhelper.cpp
+@@ -202,7 +202,7 @@ TileSet ShadowHelper::shadowTiles(QWidget *widget)
+     const QSize boxSize =
+         BoxShadowRenderer::calculateMinimumBoxSize(params.shadow1.radius).expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(params.shadow2.radius));
+ 
+-    const qreal frameRadius = _helper->frameRadius();
++    const qreal frameRadius = Metrics::Menu_FrameRadius;
+ 
+     BoxShadowRenderer shadowRenderer;
+     shadowRenderer.setBorderRadius(frameRadius);
+diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
+index f0d4dfe..6000af1 100644
+--- a/kstyle/breezestyle.cpp
++++ b/kstyle/breezestyle.cpp
+@@ -416,6 +416,7 @@ void Style::polish(QWidget *widget)
+ 
+     } else if (qobject_cast<QMenu *>(widget)) {
+         setTranslucentBackground(widget);
++        addEventFilter(widget);
+ 
+         if (_helper->hasAlphaChannel(widget) && StyleConfigData::menuOpacity() < 100) {
+             _blurHelper->registerWidget(widget->window());
+@@ -498,6 +499,29 @@ void Style::polish(QWidget *widget)
+         }
+     }
+ 
++    // Cove: the file manager. The sidebar sits on the window surface and the files on a rounded
++    // card inset from the window edges (painted in eventFilter; the gaps are set on Show).
++    if (widget->inherits("KItemListContainer")) {
++        addEventFilter(widget);
++        if (auto area = qobject_cast<QAbstractScrollArea *>(widget); area && area->viewport()) {
++            // the container's viewport is itself a QGraphicsView with a viewport of its own
++            area->viewport()->setAutoFillBackground(false);
++            addEventFilter(area->viewport()); // clipped to the card's shape on resize
++            if (auto inner = qobject_cast<QAbstractScrollArea *>(area->viewport()); inner && inner->viewport()) {
++                inner->viewport()->setAutoFillBackground(false);
++            }
++        }
++    } else if (widget->inherits("PlacesPanel")) {
++        if (auto viewport = static_cast<QAbstractScrollArea *>(widget)->viewport()) {
++            viewport->setAutoFillBackground(false);
++        }
++        // keep the selection pill off the window edge, as far as the card sits from the sidebar
++        struct ScrollAreaMargins : QAbstractScrollArea {
++            using QAbstractScrollArea::setViewportMargins;
++        };
++        static_cast<ScrollAreaMargins *>(static_cast<QAbstractScrollArea *>(widget))->setViewportMargins(Cove::FilesCardGap, 0, 0, 0);
++    }
++
+     // base class polishing
+     ParentStyleClass::polish(widget);
+ }
+@@ -1273,6 +1297,12 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+     case PE_FrameLineEdit:
+         fcn = &Style::drawFrameLineEditPrimitive;
+         break;
++    case PE_PanelLineEdit:
++        // Cove: the path bar's panel (see drawFrameLineEditPrimitive)
++        if (widget && widget->inherits("KUrlNavigator")) {
++            fcn = &Style::drawFrameLineEditPrimitive;
++        }
++        break;
+     case PE_FrameMenu:
+         fcn = &Style::drawFrameMenuPrimitive;
+         break;
+@@ -1328,12 +1358,7 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
+         auto rect = _toolsAreaManager->toolsAreaRect(*mw);
+ 
+         if (rect.height() == 0) {
+-            if (mw->property(PropertyNames::noSeparator).toBool() || mw->isFullScreen()) {
+-                painter->restore();
+-                return true;
+-            }
+-            painter->setPen(QPen(_helper->separatorColor(_toolsAreaManager->palette()), PenWidth::Frame * widget->devicePixelRatio()));
+-            painter->drawLine(widget->rect().topLeft(), widget->rect().topRight());
++            // Cove: the title bar and the window are one surface, so no line between them.
+             painter->restore();
+             return true;
+         }
+@@ -1390,8 +1415,7 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
+             }
+         }
+ 
+-        painter->setPen(QPen(_helper->separatorColor(_toolsAreaManager->palette()), PenWidth::Frame * widget->devicePixelRatio()));
+-        painter->drawLine(widget->rect().topLeft(), widget->rect().topRight());
++        // Cove: no line under the title bar of a dialog either.
+     } else if (widget && widget->inherits("KMultiTabBar")) {
+         enum class Position {
+             Left,
+@@ -1683,6 +1707,73 @@ bool Style::event(QEvent *e)
+ //_____________________________________________________________________
+ bool Style::eventFilter(QObject *object, QEvent *event)
+ {
++    // Cove: a menu opened from a bar (the global menu, a menu bar) floats a few pixels away
++    // from it instead of sitting flush. Show arrives before the window is mapped, so moving
++    // here is respected on Wayland too. QMenu repositions itself on every popup().
++    if (auto menu = qobject_cast<QMenu *>(object); menu && event->type() == QEvent::Show && menu->isWindow()) {
++        const auto edges = _helper->menuSeamlessEdges(menu);
++        QPoint offset;
++        if (edges.testFlag(Qt::TopEdge)) {
++            offset.ry() += Metrics::Menu_BarGap;
++        }
++        if (edges.testFlag(Qt::BottomEdge)) {
++            offset.ry() -= Metrics::Menu_BarGap;
++        }
++        if (edges.testFlag(Qt::LeftEdge)) {
++            offset.rx() += Metrics::Menu_BarGap;
++        }
++        if (edges.testFlag(Qt::RightEdge)) {
++            offset.rx() -= Metrics::Menu_BarGap;
++        }
++        if (!offset.isNull()) {
++            menu->move(menu->pos() + offset);
++        }
++    }
++
++    // Cove: the file manager's files are clipped to the card's rounded shape (less its outline),
++    // so column headers, alternate rows and selections never cover its corners
++    if ((event->type() == QEvent::Resize || event->type() == QEvent::Move) && object->inherits("KItemListContainerViewport")) {
++        auto viewport = static_cast<QWidget *>(object);
++        if (auto card = viewport->parentWidget()) {
++            const QRect r = card->rect().adjusted(1, 1, -1, -1);
++            const int radius = Cove::CardRadius - 1, d = 2 * radius;
++            QRegion region(r.adjusted(radius, 0, -radius, 0));
++            region += r.adjusted(0, radius, 0, -radius);
++            region += QRegion(QRect(r.left(), r.top(), d, d), QRegion::Ellipse);
++            region += QRegion(QRect(r.right() - d + 1, r.top(), d, d), QRegion::Ellipse);
++            region += QRegion(QRect(r.left(), r.bottom() - d + 1, d, d), QRegion::Ellipse);
++            region += QRegion(QRect(r.right() - d + 1, r.bottom() - d + 1, d, d), QRegion::Ellipse);
++            viewport->setMask(region.translated(-viewport->pos()) & viewport->rect());
++        }
++        return false;
++    }
++
++    // Cove: the file manager's card (see polish)
++    if ((event->type() == QEvent::Paint || event->type() == QEvent::Show) && object->inherits("KItemListContainer")) {
++        auto widget = static_cast<QWidget *>(object);
++        if (event->type() == QEvent::Show) {
++            // inset the card from the window edges; the toolbar above already leaves room
++            if (auto view = widget->parentWidget(); view && view->inherits("DolphinView") && view->layout()) {
++                view->layout()->setContentsMargins(Cove::FilesCardGap, 0, Cove::FilesCardGap, Cove::FilesCardGap);
++            }
++        } else {
++            // Dolphin tints the viewport's background (translucent for the inactive half of a
++            // split view); the viewport no longer fills, so the card carries that colour
++            QPainter painter(widget);
++            painter.setRenderHint(QPainter::Antialiasing);
++            const auto &palette = widget->palette();
++            auto fill = palette.color(QPalette::Base);
++            if (auto viewport = static_cast<QAbstractScrollArea *>(widget)->viewport()) {
++                fill = viewport->palette().color(viewport->backgroundRole());
++            }
++            const QRectF rect = QRectF(widget->rect()).adjusted(0.5, 0.5, -0.5, -0.5);
++            painter.setPen(_helper->alphaColor(palette.color(QPalette::WindowText), Cove::FilesCardOutlineAlpha));
++            painter.setBrush(fill);
++            painter.drawRoundedRect(rect, Cove::CardRadius, Cove::CardRadius);
++            return true; // the card replaces the frame
++        }
++    }
++
+     if (auto dockWidget = qobject_cast<QDockWidget *>(object)) {
+         return eventFilterDockWidget(dockWidget, event);
+     } else if (auto subWindow = qobject_cast<QMdiSubWindow *>(object)) {
+@@ -3640,7 +3731,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
+ 
+         // add checkbox indicator width
+         if (menuItemOption->menuHasCheckableItems) {
+-            leftColumnWidth += Metrics::CheckBox_Size + Metrics::MenuItem_ItemSpacing;
++            leftColumnWidth += Metrics::MenuItem_CheckWidth + Metrics::MenuItem_ItemSpacing;
+         }
+ 
+         // add spacing for accelerator
+@@ -3701,7 +3792,9 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
+             h += Metrics::MenuItem_MarginHeight; // extra top padding
+         }
+ 
+-        return {w + Metrics::MenuItem_MarginWidth * 2, h + Metrics::MenuItem_MarginHeight};
++        // Cove: plain separators get equal space above and below the line
++        const int pad = menuItemOption->text.isEmpty() ? 2 * Metrics::MenuItem_MarginHeight : Metrics::MenuItem_MarginHeight;
++        return {w + Metrics::MenuItem_MarginWidth * 2, h + pad};
+     }
+ 
+     // for all other cases, return input
+@@ -3980,6 +4073,22 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
+     const auto &palette(option->palette);
+     const auto &rect(option->rect);
+ 
++    // Cove: the path bar (KUrlNavigator draws its crumbs on a line edit panel) is a soft pill,
++    // a touch stronger on hover, with a thin accent ring while its view is the active one
++    if (widget && widget->inherits("KUrlNavigator")) {
++        const bool mouseOver(option->state & State_MouseOver);
++        const auto text = palette.color(QPalette::WindowText);
++        painter->setRenderHint(QPainter::Antialiasing);
++        if (option->state & State_HasFocus) {
++            painter->setPen(QPen(_helper->alphaColor(palette.color(QPalette::Highlight), 0.6), 1));
++        } else {
++            painter->setPen(Qt::NoPen);
++        }
++        painter->setBrush(_helper->alphaColor(text, Cove::PathAlpha + (mouseOver ? Cove::ButtonHoverMix : 0.0)));
++        painter->drawRoundedRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5), Cove::ControlRadius, Cove::ControlRadius);
++        return true;
++    }
++
+     if (widget) {
+         const auto borders = widget->property(PropertyNames::bordersSides);
+         if (borders.isValid()) {
+@@ -4715,7 +4824,7 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
+             painter->setCompositionMode(QPainter::CompositionMode_Source);
+         }
+         background.setAlphaF(StyleConfigData::menuOpacity() / 100.0);
+-        outline = _helper->alphaColor(palette.color(QPalette::WindowText), 0.25);
++        outline = _helper->alphaColor(palette.color(QPalette::WindowText), Cove::MenuOutlineAlpha);
+     }
+ 
+     _helper->renderMenuFrame(painter, option->rect, background, outline, hasAlpha, seamlessEdges);
+@@ -5295,7 +5404,10 @@ bool Style::drawIndicatorBranchPrimitive(const QStyleOption *option, QPainter *p
+ 
+ bool Style::drawDockWidgetResizeHandlePrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
+ {
+-    Q_UNUSED(widget);
++    // Cove: the file manager's sidebar is separated from its files card by the card gap
++    if (widget && widget->window()->inherits("DolphinMainWindow")) {
++        return true;
++    }
+ 
+     painter->setBrush(_helper->separatorColor(option->palette));
+     painter->setPen(Qt::NoPen);
+@@ -5309,6 +5421,10 @@ bool Style::drawPanelStatusBarPrimitive(const QStyleOption *option, QPainter *pa
+     if (widget && !widget->property("_breeze_statusbar_separator").toBool() && widget->parent() && !widget->parent()->inherits("QMainWindow")) {
+         return true;
+     }
++    // Cove: the file manager's status bar sits under the files card, whose edge separates them
++    if (widget && widget->window()->inherits("DolphinMainWindow")) {
++        return true;
++    }
+     auto rect(option->rect);
+     const auto color(_helper->separatorColor(option->palette));
+     const auto size = pixelMetric(QStyle::PM_SplitterWidth, option, widget);
+@@ -5361,6 +5477,15 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
+         textRole = QPalette::ButtonText;
+     }
+ 
++    // Cove: text on an accent-filled default button is white (black on a very light accent).
++    QPalette covePalette(palette);
++    if (!flat && enabled && (buttonOption->features & QStyleOptionButton::DefaultButton) && (!widget || widget->isActiveWindow())) {
++        const QColor accent = _helper->focusColor(palette);
++        const QColor onAccent = KColorUtils::contrastRatio(accent, Qt::white) >= 3.0 ? QColor(Qt::white) : QColor(Qt::black);
++        covePalette.setColor(QPalette::ButtonText, onAccent);
++        covePalette.setColor(QPalette::WindowText, onAccent);
++    }
++
+     // menu arrow
+     if (buttonOption->features & QStyleOptionButton::HasMenu) {
+         // define rect
+@@ -5374,7 +5499,7 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
+         arrowRect = visualRect(option, arrowRect);
+ 
+         // define color
+-        const auto arrowColor(_helper->arrowColor(palette, textRole));
++        const auto arrowColor(_helper->arrowColor(covePalette, textRole));
+         _helper->renderArrow(painter, arrowRect, arrowColor, ArrowDown);
+     }
+ 
+@@ -5434,13 +5559,13 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
+         }
+ 
+         const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
+-        const auto pixmap = _helper->coloredIcon(buttonOption->icon, buttonOption->palette, iconSize, dpr, iconMode, iconState);
++        const auto pixmap = _helper->coloredIcon(buttonOption->icon, covePalette, iconSize, dpr, iconMode, iconState);
+         drawItemPixmap(painter, iconRect, Qt::AlignCenter, pixmap);
+     }
+ 
+     // render text
+     if (hasText && textRect.isValid()) {
+-        drawItemText(painter, textRect, textFlags, palette, enabled, buttonOption->text, textRole);
++        drawItemText(painter, textRect, textFlags, covePalette, enabled, buttonOption->text, textRole);
+     }
+ 
+     return true;
+@@ -5848,7 +5973,11 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
+ 
+     // copy rect and palette
+     const auto &rect(option->rect);
+-    const auto &palette(option->palette);
++    // Cove: the pill is the exact accent (see drawMenuItemControl)
++    QPalette palette(option->palette);
++    const QColor pillColor = _helper->focusColor(palette);
++    palette.setColor(QPalette::Highlight, pillColor);
++    palette.setColor(QPalette::HighlightedText, KColorUtils::luma(pillColor) < 0.5 ? QColor(Qt::white) : QColor(Qt::black));
+ 
+     // store state
+     const State &state(option->state);
+@@ -5869,11 +5998,16 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
+             color = _helper->hoverColor(palette);
+         }
+ 
+-        const qreal radius = _helper->frameRadius(PenWidth::Frame);
++        // Cove: the same accent pill as menu items, inset from the bar's edges
++        color = palette.color(QPalette::Highlight);
++        if (!sunken) {
++            color.setAlphaF(Cove::BarHoverAlpha);
++        }
++        const QRectF pill = QRectF(rect).adjusted(1, 3, -1, -3);
+ 
+         painter->setBrush(color);
+         painter->setPen(Qt::NoPen);
+-        painter->drawRoundedRect(rect, radius, radius);
++        painter->drawRoundedRect(pill, Metrics::MenuItem_Radius, Metrics::MenuItem_Radius);
+     }
+ 
+     /*
+@@ -5963,7 +6097,17 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+     // but with width set to the widest menu item width.
+     // see QMenuPrivate::updateActionRects()
+     const auto &rect = option->rect;
+-    const auto &palette = option->palette;
++    // Cove: a popup menu is never the focused window, so the inactive palette would wash out
++    // the accent pill. Menus always draw with active colours.
++    QPalette palette = option->palette;
++    if (palette.currentColorGroup() == QPalette::Inactive) {
++        palette.setCurrentColorGroup(QPalette::Active);
++    }
++    // The pill is the accent itself. Plasma may store a lightened selection colour with dark
++    // text when an accent is applied; the focus colour is always the exact accent.
++    const QColor pillColor = _helper->focusColor(palette);
++    palette.setColor(QPalette::Highlight, pillColor);
++    palette.setColor(QPalette::HighlightedText, KColorUtils::luma(pillColor) < 0.5 ? QColor(Qt::white) : QColor(Qt::black));
+ 
+     // store state
+     const State &state = option->state;
+@@ -5977,11 +6121,10 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+     if (menuItemOption->menuItemType == QStyleOptionMenuItem::Separator) {
+         auto contentsRect = rect.adjusted(Metrics::MenuItem_MarginWidth, 0,
+                                          -Metrics::MenuItem_MarginWidth, 0);
+-        QColor separatorColor;
+-        if (StyleConfigData::menuOpacity() < 100) {
+-            separatorColor = _helper->alphaColor(palette.color(QPalette::WindowText), _helper->frameIntensityBias());
+-        } else {
+-            separatorColor = _helper->separatorColor(palette);
++        // Cove: a faint line inset from the menu edges
++        const QColor separatorColor = _helper->alphaColor(palette.color(QPalette::WindowText), Cove::SeparatorAlpha);
++        if (menuItemOption->text.isEmpty()) {
++            contentsRect.adjust(Cove::SeparatorInset, 0, -Cove::SeparatorInset, 0);
+         }
+ 
+         if (!menuItemOption->text.isEmpty()) { // icon is ignored on purpose
+@@ -6017,36 +6160,15 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+         return true;
+     }
+ 
+-    // render hover and focus
+-    if (useStrongFocus && (selected || sunken)) {
+-        auto color = _helper->focusColor(palette);
+-        // When clicking, use the same background color
+-        auto outlineColor = color;
+-        if (!sunken) {
+-            // If not clicking, use the alphaColor
+-            color = _helper->alphaColor(color, Metrics::Blend_Value);
+-            outlineColor = _helper->focusOutlineColor(palette);
+-        }
+-
+-        Sides sides;
+-        if (!menuItemOption->menuRect.isNull()) {
+-            const auto seamlessEdges = _helper->menuSeamlessEdges(widget);
+-
+-            if (rect.top() <= menuItemOption->menuRect.top() && !seamlessEdges.testFlag(Qt::TopEdge)) {
+-                sides |= SideTop;
+-            }
+-            if (rect.bottom() >= menuItemOption->menuRect.bottom() && !seamlessEdges.testFlag(Qt::BottomEdge)) {
+-                sides |= SideBottom;
+-            }
+-            if (rect.left() <= menuItemOption->menuRect.left() && !seamlessEdges.testFlag(Qt::LeftEdge)) {
+-                sides |= SideLeft;
+-            }
+-            if (rect.right() >= menuItemOption->menuRect.right() && !seamlessEdges.testFlag(Qt::RightEdge)) {
+-                sides |= SideRight;
+-            }
+-        }
+-
+-        _helper->renderFocusRect(painter, rect, color, outlineColor, SideTop | SideBottom | SideLeft | SideRight);
++    // Cove: the hovered item sits on a solid accent pill inset from the menu edges
++    const bool highlighted = useStrongFocus && (selected || sunken);
++    if (highlighted) {
++        painter->save();
++        painter->setRenderHint(QPainter::Antialiasing);
++        painter->setPen(Qt::NoPen);
++        painter->setBrush(palette.color(QPalette::Highlight));
++        painter->drawRoundedRect(QRectF(rect), Metrics::MenuItem_Radius, Metrics::MenuItem_Radius);
++        painter->restore();
+     }
+ 
+     // get rect available for contents
+@@ -6058,28 +6180,37 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+     QRect checkBoxRect;
+     if (menuItemOption->menuHasCheckableItems) {
+         checkBoxRect = QRect(contentsRect.left() - Metrics::MenuItem_TextLeftMargin,
+-                             contentsRect.top() + (contentsRect.height() - Metrics::CheckBox_Size) / 2,
+-                             Metrics::CheckBox_Size,
+-                             Metrics::CheckBox_Size);
++                             contentsRect.top() + (contentsRect.height() - Metrics::MenuItem_CheckWidth) / 2,
++                             Metrics::MenuItem_CheckWidth,
++                             Metrics::MenuItem_CheckWidth);
+         contentsRect.setLeft(checkBoxRect.right() + (Metrics::MenuItem_TextLeftMargin));
+     }
+ 
+-    // render checkbox indicator
+-    if (menuItemOption->checkType == QStyleOptionMenuItem::NonExclusive) {
+-        checkBoxRect = visualRect(option, checkBoxRect);
+-
+-        // checkbox state
+-
+-        CheckBoxState state(menuItemOption->checked ? CheckOn : CheckOff);
+-        _helper->renderCheckBoxBackground(painter, checkBoxRect, palette, state, false, sunken);
+-        _helper->renderCheckBox(painter, checkBoxRect, palette, selected, state, state, false, sunken);
+-
+-    } else if (menuItemOption->checkType == QStyleOptionMenuItem::Exclusive) {
++    // Cove: checked items show a tick (or a dot for exclusive choices); unchecked ones show nothing
++    if (menuItemOption->checkType != QStyleOptionMenuItem::NotCheckable && menuItemOption->checked) {
+         checkBoxRect = visualRect(option, checkBoxRect);
+-
+-        const bool active(menuItemOption->checked);
+-        _helper->renderRadioButtonBackground(painter, checkBoxRect, palette, active ? RadioOn : RadioOff, false, sunken);
+-        _helper->renderRadioButton(painter, checkBoxRect, palette, selected, active ? RadioOn : RadioOff, false, sunken);
++        const QColor mark = palette.color(enabled ? QPalette::Active : QPalette::Disabled,
++                                          highlighted ? QPalette::HighlightedText : QPalette::WindowText);
++        const QPointF c = QRectF(checkBoxRect).center();
++        painter->save();
++        painter->setRenderHint(QPainter::Antialiasing);
++        if (menuItemOption->checkType == QStyleOptionMenuItem::Exclusive) {
++            painter->setPen(Qt::NoPen);
++            painter->setBrush(mark);
++            painter->drawEllipse(c, 3.5, 3.5);
++        } else {
++            QPen pen(mark, 1.75);
++            pen.setCapStyle(Qt::RoundCap);
++            pen.setJoinStyle(Qt::RoundJoin);
++            painter->setPen(pen);
++            painter->setBrush(Qt::NoBrush);
++            QPainterPath tick;
++            tick.moveTo(c + QPointF(-4.5, 0.25));
++            tick.lineTo(c + QPointF(-1.5, 3.25));
++            tick.lineTo(c + QPointF(4.5, -3.5));
++            painter->drawPath(tick);
++        }
++        painter->restore();
+     }
+ 
+     // icon
+@@ -6107,7 +6238,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+         // icon mode
+         QIcon::Mode mode;
+         if (enabled) {
+-            mode = sunken ? QIcon::Selected : QIcon::Normal;
++            mode = highlighted ? QIcon::Selected : QIcon::Normal;
+         } else {
+             mode = QIcon::Disabled;
+         }
+@@ -6115,7 +6246,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+         // icon state
+         const QIcon::State iconState(sunken ? QIcon::On : QIcon::Off);
+         const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
+-        const QPixmap pixmap = _helper->coloredIcon(menuItemOption->icon, menuItemOption->palette, iconRect.size(), dpr, mode, iconState);
++        const QPixmap pixmap = _helper->coloredIcon(menuItemOption->icon, palette, iconRect.size(), dpr, mode, iconState);
+         drawItemPixmap(painter, iconRect, Qt::AlignCenter, pixmap);
+     }
+ 
+@@ -6134,7 +6265,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+         const ArrowOrientation orientation(reverseLayout ? ArrowLeft : ArrowRight);
+ 
+         // color
+-        const QColor arrowColor = _helper->arrowColor(palette, sunken ? QPalette::HighlightedText : QPalette::WindowText);
++        const QColor arrowColor = _helper->arrowColor(palette, highlighted ? QPalette::HighlightedText : QPalette::WindowText);
+ 
+         // render
+         _helper->renderArrow(painter, arrowRect, arrowColor, orientation);
+@@ -6152,7 +6283,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+         painter->setFont(menuItemOption->font);
+ 
+         // color role
+-        QPalette::ColorRole role = sunken ? QPalette::HighlightedText : QPalette::WindowText;
++        QPalette::ColorRole role = highlighted ? QPalette::HighlightedText : QPalette::WindowText;
+ 
+         // locate accelerator and render
+         const int tabPosition(text.indexOf(QLatin1Char('\t')));
+@@ -6161,7 +6292,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+             QString accelerator(text.mid(tabPosition + 1));
+             text = text.left(tabPosition);
+             painter->save();
+-            painter->setOpacity(0.7);
++            painter->setOpacity(highlighted ? 0.8 : Cove::ShortcutOpacity); // Cove: quieter shortcuts
+             drawItemText(painter, textRect, textFlags, palette, enabled, accelerator, role);
+             painter->restore();
+         }
+@@ -6839,6 +6970,20 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
+         color = normal;
+     }
+ 
++    // Cove: the file manager's column header sits on the files card, with only a hover tint
++    if (widget && widget->window()->inherits("DolphinMainWindow")) {
++        const auto text = palette.color(QPalette::WindowText);
++        if (sunken) {
++            color = _helper->alphaColor(_helper->focusColor(palette), Cove::TileSelectedAlpha);
++        } else if (animated) {
++            color = _helper->alphaColor(text, Cove::FlatHoverAlpha * opacity);
++        } else if (mouseOver) {
++            color = _helper->alphaColor(text, Cove::FlatHoverAlpha);
++        } else {
++            color = Qt::transparent;
++        }
++    }
++
+     painter->setRenderHint(QPainter::Antialiasing, false);
+     painter->setBrush(color);
+     painter->setPen(Qt::NoPen);
+@@ -8224,7 +8369,10 @@ bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPain
+         separatorRect = alignedRect(option->direction, Qt::AlignLeft, QSize(PenWidth::Frame, option->rect.height()), option->rect);
+     }
+ 
+-    _helper->renderScrollBarBorder(painter, separatorRect, _helper->alphaColor(option->palette.color(QPalette::Text), _helper->frameIntensityBias()));
++    // Cove: the file manager's scroll bars float on the files card and the sidebar, unlined
++    if (!(widget && widget->window()->inherits("DolphinMainWindow"))) {
++        _helper->renderScrollBarBorder(painter, separatorRect, _helper->alphaColor(option->palette.color(QPalette::Text), _helper->frameIntensityBias()));
++    }
+ 
+     // call base class primitive
+     ParentStyleClass::drawComplexControl(CC_ScrollBar, option, painter, widget);
+diff --git a/kstyle/breezestyleplugin.cpp b/kstyle/breezestyleplugin.cpp
+index 0b9cd7d..f1076f4 100644
+--- a/kstyle/breezestyleplugin.cpp
++++ b/kstyle/breezestyleplugin.cpp
+@@ -14,7 +14,7 @@ namespace Breeze
+ //_________________________________________________
+ QStyle *StylePlugin::create(const QString &key)
+ {
+-    if (key.compare(QLatin1String("breeze"), Qt::CaseInsensitive) == 0) {
++    if (key.compare(QLatin1String("cove"), Qt::CaseInsensitive) == 0) {
+         return new Style;
+     }
+     return nullptr;
+@@ -23,7 +23,7 @@ QStyle *StylePlugin::create(const QString &key)
+ //_________________________________________________
+ QStringList StylePlugin::keys() const
+ {
+-    return QStringList(QStringLiteral("Breeze"));
++    return QStringList(QStringLiteral("Cove"));
+ }
+ 
+ }

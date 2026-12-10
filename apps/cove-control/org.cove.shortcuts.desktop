@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Keyboard Shortcuts
+Comment=The shortcuts worth knowing, at a glance
+Exec=cove-control --shortcuts
+Icon=input-keyboard-symbolic
+NoDisplay=true
+StartupNotify=false
+X-KDE-Shortcuts=Meta+/

@@ -1,5 +1,11 @@
 cosign.key
 cosign.private
-*.iso
 /build/
-Containerfile
+/out/
+*.iso
+*.qcow2
+*.pkg.tar.zst
+packages/*/src/
+packages/*/pkg/
+packages/cove-photo-wallpapers/*.jpg
+cove-repo.key

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=System Settings
+Comment=Wi-Fi, Bluetooth, sound, displays, mouse and trackpad, notifications, power and appearance
+Exec=cove-control %u
+MimeType=x-scheme-handler/cove-settings;
+Icon=org.cove.settings
+Categories=Qt;KDE;Settings;
+Keywords=settings;preferences;system;control;wifi;network;bluetooth;sound;volume;display;brightness;night light;mouse;trackpad;touchpad;notifications;battery;power;about;
+StartupNotify=true

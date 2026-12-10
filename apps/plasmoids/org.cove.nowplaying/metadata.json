@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Cove" }],
+        "Category": "Multimedia",
+        "Description": "What's playing, in a small capsule. Click it for controls.",
+        "Icon": "media-playback-start",
+        "Id": "org.cove.nowplaying",
+        "License": "MIT",
+        "Name": "Now Playing",
+        "Version": "1.0",
+        "Website": "https://github.com/xnucade/cove"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

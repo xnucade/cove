@@ -1,0 +1,102 @@
+# Cove window manager defaults (generated from design/tokens.json). Users' own ~/.config/kwinrc wins.
+[org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__CoveLight
+BorderSize=None
+BorderSizeAuto=false
+ButtonsOnLeft=
+ButtonsOnRight=IAX
+ShowToolTips=true
+
+[Windows]
+Placement=Centered
+
+[Tiling]
+padding=@theme.tilingGap@
+
+# Snap layouts (cove-snap, a KWin script in cove-settings): same gap as KWin's own tiling.
+[Script-cove-snap]
+Gap=@theme.tilingGap@
+
+# ---- Effects --------------------------------------------------------------------------------
+# Better Blur DX replaces the stock blur (the two must never run together). If an update to KWin
+# ever leaves it unloadable, cove-effects-guard turns the stock blur back on for that session.
+[Plugins]
+blurEnabled=false
+better_blur_dxEnabled=true
+contrastEnabled=true
+kwin4_effect_shapecornersEnabled=true
+kwin4_effect_geometry_changeEnabled=true
+magiclampEnabled=true
+squashEnabled=false
+dimscreenEnabled=true
+translucencyEnabled=false
+wobblywindowsEnabled=false
+cove-snapEnabled=true
+
+# Glass: chrome only. Panels, the dock, menus, KRunner and notifications ask for blur themselves;
+# no app window is forced to be see-through.
+[Effect-better-blur-dx]
+BlurStrength=@glass.blurStrength@
+NoiseStrength=@glass.noise@
+Saturation=@glass.saturation@
+Brightness=@glass.brightness@
+BlurMenus=true
+BlurDocks=true
+BlurDecorations=false
+BlurMatching=false
+BlurNonMatching=false
+WindowClasses=
+RefractionStrength=@glass.refraction@
+RefractionMode=@glass.refractionMode@
+RefractionEdgeSize=@glass.refractionEdge@
+RefractionCornerRadius=@glass.refractionRadius@
+RefractionRGBFringing=1
+
+# One corner radius for every window, drawn as a squircle, with a hairline outline taken from
+# the window's own palette (so it adapts to light and dark). Square when maximised or tiled.
+# The effect also draws the window shadow, so shadow and outline follow the same curve (the
+# Aurorae decoration draws neither).
+[Round-Corners]
+Size=@radius.window@
+InactiveCornerRadius=@radius.window@
+UseSquircleShape=true
+Squircleness=0.6
+AnimationDuration=@motion.cornerMorph@
+UseNativeDecorationShadows=false
+ShadowSize=@shadow.windowEffect.size@
+InactiveShadowSize=@shadow.windowEffect.inactiveSize@
+ShadowColor=0,0,0
+InactiveShadowColor=0,0,0
+ActiveShadowAlpha=@shadow.windowEffect.activeAlpha@
+InactiveShadowAlpha=@shadow.windowEffect.inactiveAlpha@
+OutlineThickness=1
+InactiveOutlineThickness=1
+ActiveOutlineUseCustom=false
+InactiveOutlineUseCustom=false
+ActiveOutlineUsePalette=true
+InactiveOutlineUsePalette=true
+ActiveOutlinePalette=5
+InactiveOutlinePalette=5
+ActiveOutlineAlpha=@theme.windowOutlineAlpha@
+InactiveOutlineAlpha=@theme.windowOutlineAlpha@
+SecondOutlineThickness=0
+InactiveSecondOutlineThickness=0
+OuterOutlineThickness=0
+InactiveOuterOutlineThickness=0
+DisableRoundMaximize=true
+DisableOutlineMaximize=true
+DisableRoundFullScreen=true
+DisableOutlineFullScreen=true
+DisableRoundTile=false
+DisableOutlineTile=false
+
+# Windows that programs move or resize glide to their new place instead of jumping.
+[Effect-kwin4_effect_geometry_change]
+Duration=@motion.geometryChange@
+
+[Effect-overview]
+BorderActivate=9
+
+[ElectricBorders]
+TopLeft=None

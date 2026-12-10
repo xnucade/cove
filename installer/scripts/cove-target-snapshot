@@ -1,0 +1,22 @@
+#!/bin/bash
+# Last install step (runs on the live system; the installer package is already gone from the
+# target): take the "Fresh install" snapshot, then rebuild grub.cfg so the boot menu's
+# snapshot list already contains it.
+#   cove-target-snapshot <target root>
+set -euo pipefail
+log() { echo "cove-target-snapshot: $*"; }
+root=${1:?usage: cove-target-snapshot <target root>}
+in_target() { arch-chroot "$root" "$@"; }
+
+if ! mountpoint -q "$root/.snapshots"; then
+    log "WARNING: /.snapshots is not mounted; no first snapshot"
+    exit 0
+fi
+in_target snapper --no-dbus -c root create --type single --cleanup-algorithm number \
+    --userdata important=yes --description "Fresh install"
+log "first snapshot taken"
+
+if [[ -x $root/etc/grub.d/41_snapshots-btrfs ]]; then
+    in_target grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 && log "boot menu lists the snapshot" \
+        || log "WARNING: grub-mkconfig failed; the snapshot appears in the menu after the first boot"
+fi

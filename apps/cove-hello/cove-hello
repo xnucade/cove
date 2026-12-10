@@ -1,0 +1,21 @@
+#!/bin/bash
+# Cove first-login welcome: plays once per user on an installed system, then applies the look
+# the user picked. `cove-hello --again` replays it. The live session has its own welcome.
+[[ -d /run/archiso ]] && exit 0
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/cove"
+if [[ -e "${state}/hello-done" && "$1" != --again ]]; then
+    exit 0
+fi
+# Mark it first, so a crash can never bring it back on every login.
+mkdir -p "${state}" && touch "${state}/hello-done"
+
+/usr/lib/qt6/bin/qml /usr/share/cove/hello/Hello.qml
+case $? in
+    20) kwriteconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel false
+        plasma-apply-lookandfeel --apply org.cove.desktop ;;
+    21) kwriteconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel false
+        plasma-apply-lookandfeel --apply org.cove.desktop.dark ;;
+    22) kwriteconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel true ;;
+esac
+exit 0

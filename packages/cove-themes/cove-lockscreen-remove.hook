@@ -1,0 +1,9 @@
+[Trigger]
+Operation = Remove
+Type = Package
+Target = cove-themes
+
+[Action]
+Description = Restoring Plasma's lock screen...
+When = PreTransaction
+Exec = /usr/share/cove/cove-apply-lockscreen restore

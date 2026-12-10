@@ -1,0 +1,9 @@
+# Trust Cove's signing key (and any rotation of it) in pacman's keyring, once there is one.
+# During the ISO build there isn't; the installer populates it with the Arch keys.
+populate() {
+    [[ -f /etc/pacman.d/gnupg/trustdb.gpg ]] || return 0
+    pacman-key --populate cove >/dev/null 2>&1 || echo "cove-updates: could not add Cove's signing key"
+}
+
+post_install() { populate; }
+post_upgrade() { populate; }
