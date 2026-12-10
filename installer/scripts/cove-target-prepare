@@ -7,11 +7,20 @@ log() { echo "cove-target-prepare: $*"; }
 # 1. Kernels. mkarchiso empties /boot before squashing, but every Arch kernel package also ships
 #    its image as /usr/lib/modules/<version>/vmlinuz (that is where its own pacman hook copies
 #    from), so /boot can be rebuilt offline. Microcode is embedded by mkinitcpio's microcode hook.
+#    GRUB has to read these from btrfs itself, and it stops early ("premature end of file") on
+#    files it can't follow: zstd-compressed extents and holes. So /boot is left uncompressed (new
+#    files, including later kernels and initramfs, inherit that) and kernels are copied in full:
+#    the unpacked squashfs copy can be sparse, and a plain install/cp keeps the holes.
+install -d /boot
+btrfs property set /boot compression none 2>/dev/null || chattr +m /boot 2>/dev/null ||
+    log "could not turn off compression for /boot (not btrfs?)"
 found=0
 for dir in /usr/lib/modules/*/; do
     [[ -f "$dir/pkgbase" && -f "$dir/vmlinuz" ]] || continue
     pkgbase="$(<"$dir/pkgbase")"
-    install -Dm644 "$dir/vmlinuz" "/boot/vmlinuz-$pkgbase"
+    rm -f "/boot/vmlinuz-$pkgbase"
+    cp --sparse=never --reflink=never "$dir/vmlinuz" "/boot/vmlinuz-$pkgbase"
+    chmod 644 "/boot/vmlinuz-$pkgbase"
     log "restored /boot/vmlinuz-$pkgbase"
     found=1
 done
