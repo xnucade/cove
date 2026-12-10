@@ -53,12 +53,6 @@ EOF
     loop_root=$(losetup -f --show --offset $((1050624 * 512)) "$DISK")
     mkfs.fat -F 32 -n EFI "$loop_esp" >/dev/null
     mkfs.btrfs -q -f -L cove "$loop_root"
-    # No udev in a container: make the /dev/disk/by-uuid links grub-btrfs and GRUB's scripts
-    # look for (the live system has them).
-    mkdir -p /dev/disk/by-uuid
-    for dev in "$loop_esp" "$loop_root"; do
-        ln -sf "../../${dev#/dev/}" "/dev/disk/by-uuid/$(blkid -s UUID -o value "$dev")"
-    done
 
     log "mount: btrfs subvolumes (installer/modules/mount.conf)"
     mount "$loop_root" "$T"
@@ -130,6 +124,14 @@ EOF
 
     log "bootloader: grub-install (removable path) + grub-mkconfig"
     in_target grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=cove --removable --no-nvram
+    # No udev in a container, and arch-chroot mounts devtmpfs on the target's /dev: make the
+    # /dev/disk/by-uuid links grub-btrfs mounts by (a real install has them) from inside the
+    # chroot. devtmpfs is one instance, so they last until removed after the snapshot step.
+    links="mkdir -p /dev/disk/by-uuid"
+    for dev in "$loop_esp" "$loop_root"; do
+        links+="; ln -sf ../../${dev#/dev/} /dev/disk/by-uuid/$(blkid -s UUID -o value "$dev")"
+    done
+    in_target sh -c "$links"
     in_target grub-mkconfig -o /boot/grub/grub.cfg 2>&1 | tail -3
 
     log "test-only: report unit on ttyS1"
@@ -171,6 +173,7 @@ EOF
     log "shellprocess@snapshot: cove-target-snapshot"
     # (on the live side, as in the installer; the copy in the target left with cove-installer)
     "$ROOT/installer/scripts/cove-target-snapshot" "$T"
+    in_target find /dev/disk/by-uuid -lname '../../loop*' -delete
 
     log "kernel files on /boot"
     ls -l "$T/boot"; lsattr -d "$T/boot" || true
