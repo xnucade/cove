@@ -80,7 +80,8 @@ EOF
     log "fstab"
     # Like the installer's own fstab: no subvolid=, so a restored snapshot can take @'s place.
     # genfstab -U asks udev for UUIDs, and a container has no udev: put them in from blkid.
-    genfstab -U "$T" | grep -v '^#' | sed -E '/^$/d; s/,?subvolid=[0-9]+//' \
+    # It also lists the build host's own swap (/proc/swaps); Cove has none (zram).
+    genfstab -U "$T" | grep -vE '^#|[[:space:]]swap[[:space:]]' | sed -E '/^$/d; s/,?subvolid=[0-9]+//' \
         | sed -E "s|^$loop_root([[:space:]])|UUID=$(blkid -s UUID -o value "$loop_root")\1|; s|^$loop_esp([[:space:]])|UUID=$(blkid -s UUID -o value "$loop_esp")\1|" \
         > "$T/etc/fstab"
     ! grep -q '^/dev/loop' "$T/etc/fstab" || { echo "fstab still names loop devices"; exit 1; }
