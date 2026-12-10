@@ -16,6 +16,7 @@
 #include "keyboard.h"
 #include "maintenance.h"
 #include "shortcuts.h"
+#include "windowsapp.h"
 #include "system.h"
 
 #include <KDBusService>
@@ -46,6 +47,7 @@ void addOptions(QCommandLineParser &parser)
     parser.addOption(QCommandLineOption(u"section"_s, u"Scroll to this section of the page."_s, u"name"_s));
     parser.addOption(QCommandLineOption(u"wallpaper"_s, u"Open at the wallpapers."_s));
     parser.addOption(QCommandLineOption(u"shortcuts"_s, u"Show the keyboard shortcut overlay."_s));
+    parser.addOption(QCommandLineOption(u"windows-app"_s, u"Explain a Windows program and offer ways to run it."_s, u"file"_s));
     parser.addPositionalArgument(u"url"_s, u"A cove-settings: link to open."_s, u"[url]"_s);
 }
 
@@ -89,6 +91,23 @@ int runShortcuts(QApplication &app)
     engine.loadFromModule("org.cove.control", "Shortcuts");
     return app.exec();
 }
+
+// Opening a Windows program (.exe, .msi): one small window per file.
+int runWindowsApp(QApplication &app, const QString &file)
+{
+    QApplication::setApplicationName(u"cove-windows-app"_s);
+    QApplication::setApplicationDisplayName(u"Windows Program"_s);
+    QApplication::setDesktopFileName(u"org.cove.windowsapp"_s);
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
+        QQuickStyle::setStyle(u"org.kde.desktop"_s);
+    WindowsApp windowsApp(file);
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(u"windowsApp"_s, &windowsApp);
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+                     [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
+    engine.loadFromModule("org.cove.control", "WindowsApp");
+    return app.exec();
+}
 }
 
 int main(int argc, char *argv[])
@@ -114,6 +133,8 @@ int main(int argc, char *argv[])
     const Request start = request(parser);
     if (parser.isSet(u"shortcuts"_s))
         return runShortcuts(app);
+    if (parser.isSet(u"windows-app"_s))
+        return runWindowsApp(app, parser.value(u"windows-app"_s));
 
     // A second start hands its arguments to the running window and exits here.
     KDBusService service(KDBusService::Unique);

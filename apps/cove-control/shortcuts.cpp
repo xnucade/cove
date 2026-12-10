@@ -37,6 +37,7 @@ const QList<Group> &curated()
             {u"services/org.kde.plasma.emojier.desktop"_s, u"_launch"_s, u"Meta+."_s, QT_TR_NOOP("Emoji")},
         }},
         {QT_TR_NOOP("Windows"), {
+            {u"kwin"_s, u"Cove Snap Layouts"_s, u"Meta+Z"_s, QT_TR_NOOP("Snap layouts")},
             {u"kwin"_s, u"Window Quick Tile Left"_s, u"Meta+Left"_s, QT_TR_NOOP("Fill the left half")},
             {u"kwin"_s, u"Window Quick Tile Right"_s, u"Meta+Right"_s, QT_TR_NOOP("Fill the right half")},
             {u"kwin"_s, u"Window Maximize"_s, u"Meta+PgUp"_s, QT_TR_NOOP("Maximise")},

@@ -14,6 +14,10 @@ Placement=Centered
 [Tiling]
 padding=@theme.tilingGap@
 
+# Snap layouts (cove-snap, a KWin script in cove-settings): same gap as KWin's own tiling.
+[Script-cove-snap]
+Gap=@theme.tilingGap@
+
 # ---- Effects --------------------------------------------------------------------------------
 # Better Blur DX replaces the stock blur (the two must never run together). If an update to KWin
 # ever leaves it unloadable, cove-effects-guard turns the stock blur back on for that session.
@@ -28,6 +32,7 @@ squashEnabled=false
 dimscreenEnabled=true
 translucencyEnabled=false
 wobblywindowsEnabled=false
+cove-snapEnabled=true
 
 # Glass: chrome only. Panels, the dock, menus, KRunner and notifications ask for blur themselves;
 # no app window is forced to be see-through.

@@ -96,6 +96,8 @@ firewalld
 plasma-firewall
 power-profiles-daemon
 gamemode
+fwupd
+fwupd-efi
 pciutils
 # ---- Look (M3) -----------------------------------------------------------
 aurorae

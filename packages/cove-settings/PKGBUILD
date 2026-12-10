@@ -16,7 +16,7 @@ depends=('cove-themes' 'cove-branding' 'plasma-workspace' 'kwin' 'sddm' 'kdialog
          'btrfs-progs' 'util-linux' 'qt6-declarative' 'zram-generator' 'dbus' 'systemd'
          'kwin-effects-better-blur-dx' 'kwin-effect-rounded-corners' 'kwin-effects-geometry-change'
          'bibata-cursor-theme' 'papirus-icon-theme' 'kconfig'
-         'openssh' 'gamemode' 'snapper' 'firewalld')
+         'openssh' 'gamemode' 'snapper' 'firewalld' 'fwupd' 'fwupd-efi')
 backup=('etc/sddm.conf.d/30-cove-theme.conf')
 install=cove-settings.install
 package() {
@@ -45,4 +45,8 @@ package() {
     ln -s ../cove-theme-sync.service "${pkgdir}/usr/lib/systemd/user/default.target.wants/"
     install -Dm644 "${src}/cove-rollback.desktop" "${src}/cove-effects-guard.desktop" -t "${pkgdir}/etc/xdg/autostart/"
     install -Dm644 "${src}"/org.cove.{rollback,system}.policy -t "${pkgdir}/usr/share/polkit-1/actions/"
+    # Snap layouts (KWin script; switched on in kwinrc).
+    install -d "${pkgdir}/usr/share/kwin/scripts"
+    cp -r "${src}/kwin/cove-snap" "${pkgdir}/usr/share/kwin/scripts/"
+    find "${pkgdir}/usr/share/kwin/scripts" -type f -exec chmod 644 {} +
 }

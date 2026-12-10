@@ -168,6 +168,7 @@ Installed systems also download updates in the background (`cove-update-download
 6 hours, only on AC power, at idle priority) into pacman's cache, using a private copy of the
 sync databases so nothing is half-updated; installing stays the user's choice. **Settings ›
 Updates & Recovery** shows what's ready, turns the downloads off, and lists snapshots.
+Device firmware (fwupd, from the LVFS) shows up in Discover's updates too.
 
 **Signing key.** CI reads the private key from the `COVE_REPO_KEY` secret; the public half is
 in `packages/cove-updates/cove.gpg`. Keep a backup of the private key outside the repo: without

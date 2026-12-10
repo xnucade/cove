@@ -71,6 +71,20 @@ elementary 8), the user picked these:
 - **Keyboard shortcut overlay** (Meta+/), as GNOME and elementary have.
 - Not yet: plasma-login-manager (too new to replace SDDM), Secure Boot.
 
+## Making switching easy: Windows programs, snap layouts, firmware (M3+)
+The second group from the same comparison, aimed at people coming from Windows:
+- **Windows programs** open a Cove helper rather than nothing (or a raw Wine run). A version
+  for Cove is offered first, because it works best; Bottles (Flathub) second, since it keeps
+  each program in its own prefix and handles runtimes; Wine only if the user installed it.
+  Bottles is not preinstalled: it's large, and Discover installs it in one click. The default
+  is set in `/etc/xdg/mimeapps.list`, so a user's own choice wins.
+- **Snap layouts** as Cove's own KWin script instead of a decoration change: Aurorae can't
+  show a popup on the maximise button, and a bar at the top while dragging works with every
+  window. KWin keeps the pointer during a move, so the overlay takes no input and hit-tests
+  the cursor; Meta+Z gives the same bar to click. Plain geometry, not KWin's tile tree, so it
+  doesn't fight the user's own tiles (Meta+T).
+- **Firmware** through fwupd + Discover (LVFS), the same place as every other update.
+
 ## Our own app and folder icons over Papirus (M3+)
 Papirus, Tela Circle and Colloid were compared on the live machine: under Cove's layer the dock
 looked almost the same with each, and only Files changed. The user chose to draw our own rather

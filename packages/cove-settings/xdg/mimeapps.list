@@ -1,0 +1,13 @@
+# Windows programs open Cove's helper (cove-control --windows-app): a Linux version from
+# Discover, or Bottles. Choosing another app in Files' "Open With" overrides this.
+[Default Applications]
+application/x-msdownload=org.cove.windowsapp.desktop
+application/x-ms-dos-executable=org.cove.windowsapp.desktop
+application/vnd.microsoft.portable-executable=org.cove.windowsapp.desktop
+application/x-msi=org.cove.windowsapp.desktop
+
+[Added Associations]
+application/x-msdownload=org.cove.windowsapp.desktop;
+application/x-ms-dos-executable=org.cove.windowsapp.desktop;
+application/vnd.microsoft.portable-executable=org.cove.windowsapp.desktop;
+application/x-msi=org.cove.windowsapp.desktop;

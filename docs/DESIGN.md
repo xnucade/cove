@@ -279,6 +279,22 @@ the shortcuts worth knowing in groups (getting around, windows, desktops, apps, 
 as key caps. They are read from `kglobalshortcutsrc`, so a changed shortcut shows as changed
 and a switched-off one is left out. Esc, a click, losing focus or Meta+/ again closes it.
 
+**Snap layouts** (`cove-snap`, a KWin script in cove-settings): while a window is dragged, a
+short pill waits at the top of its screen; bring the pointer up and it opens into a glass bar
+of five layouts (halves, two-thirds + one-third, thirds, half + two quarters, quarters), each a
+miniature of the screen. Hovering a zone lights it in the accent and shows an accent outline
+where the window will land (`radius.window`, gaps of `theme.tilingGap`); letting go there
+fills it. Meta+Z opens the same bar for the active window, to click.
+
+**Windows programs** (`cove-control --windows-app`, the default app for .exe and .msi): a small
+window says the file is a Windows program and offers, in a card: look for a version for Cove
+in Discover (searching for a name guessed from the file: "SpotifySetup.exe" → "Spotify"),
+open it with Bottles (or get Bottles from Flathub through Discover), or run it with Wine when
+Wine is installed. A note says Steam runs most Windows games.
+
+**Firmware**: fwupd and its UEFI part are installed, so Discover's updates include device
+firmware (LVFS); `fwupd-refresh.timer` keeps the list fresh.
+
 One place per setting, one app per job. "Appearance" and "About This Computer" are entries
 that open Settings at that page (`cove-control --page appearance|about`). KDE's System
 Settings stays installed for its pages but is left out of the app grid and menus

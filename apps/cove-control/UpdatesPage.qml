@@ -22,6 +22,7 @@ SettingsPage {
 
     Section {
         heading: qsTr("Software updates")
+        description: qsTr("Apps, the system and the firmware of supported devices all update in Discover.")
         SettingRow {
             label: maintenance.pendingUpdates.length > 0
                    ? qsTr("%n update(s) ready to install", "", maintenance.pendingUpdates.length)
